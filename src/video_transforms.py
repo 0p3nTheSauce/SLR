@@ -2,32 +2,24 @@ import gc
 import random
 import statistics
 import time
+from collections.abc import Callable, Sequence
 from functools import partial
-from typing import Callable, List, Optional, Tuple, cast
+from typing import cast
 
 import numpy as np
 import torch
 import torch.nn.functional as F
-import torchvision.transforms.v2 as v2
 from torch import Tensor
+from torchvision.transforms import v2
 from torchvision.transforms.v2 import Transform
 
 # locals
-import src.utils as utils
+from src import utils
 from src.preprocess import Instance
 from src.run_types import (
-	AutoAugmentConfig,
-	CentreCropConfig,
 	CropTransforms,
-	GaussianBlurConfig,
-	HorizontalFlipConfig,
 	NormDict,
-	RandAugConfig,
-	RandomCropConfig,
-	RandomGrayscaleConfig,
-	RandomResizedConfig,
 	SamplerConfig,
-	ScaleAndPadConfig,
 	SpatialAugs,
 	SpatialTransforms,
 	TemporalAugs,
@@ -46,7 +38,7 @@ def bench_mark_enhanced(
 	transform: Callable,
 	iters: int = 100,
 	warmup: int = 10,
-	device: Optional[str] = None,
+	device: str | None = None,
 ):
 	"""
 	Enhanced benchmarking with warmup, memory tracking, and statistics
@@ -288,7 +280,7 @@ def wobble(frames: Tensor, max_wobble: int = 0) -> Tensor:
 
 def sample_wobbled(
 	frames: Tensor,
-	target_length: Optional[int] = None,
+	target_length: int | None = None,
 	max_wobble: int = 4,
 ) -> Tensor:
 	"""Sample frames uniformly with a random "wobble" added to the start and end indices, creating a jittered sampling effect.
@@ -543,7 +535,7 @@ def get_sampler(sampler_config: SamplerConfig) -> Transform:
 class Shuffle(Transform):
 	"""Shuffle frames using the configs defined seed"""
 
-	def __init__(self, num_frames: Optional[int] = None, perm: Optional[Tensor] = None):
+	def __init__(self, num_frames: int | None = None, perm: Tensor | None = None):
 		super().__init__()
 		self.num_frames = num_frames
 		self.permutation = perm
@@ -617,7 +609,7 @@ class ReverseFrames(Transform):
 # currently not used
 def get_temporal_transform(
 	transform_config: TemporalTransforms,
-) -> Tuple[Transform, Optional[Tuple]]:
+) -> tuple[Transform, tuple | None]:
 	"""Wrapper to match configs to their corresponding transforms"""
 	match transform_config.type:
 		case "shuffle":
@@ -636,7 +628,7 @@ def get_temporal_transform(
 
 
 
-def get_temporal_augs(config: TemporalAugs) -> Tuple[Transform, Optional[Tuple]]:
+def get_temporal_augs(config: TemporalAugs) -> tuple[Transform, tuple | None]:
 	"""Wrapper to match configs to their corresponding transforms"""
 	if is_sampler_config(config):
 		# print(f'got sampler: {config.model_dump()}')
@@ -651,7 +643,7 @@ def get_temporal_augs(config: TemporalAugs) -> Tuple[Transform, Optional[Tuple]]
 # --- Frame cropping and resizing ---
 
 
-def crop_frames(frames: Tensor, bbox: List[int]):
+def crop_frames(frames: Tensor, bbox: list[int]):
 	"""
 	Crop the frames using the bounding box
 
@@ -731,7 +723,7 @@ def _resize_by_diagonal(frames, item):
 
 def scale_and_pad(frames: Tensor, size: int) -> Tensor:
 	"""Scale the larger side to frame size, then pad boundaries. Assumes T C H W"""
-	T, C, H, W = frames.shape
+	_, _, H, W = frames.shape
 
 	# Scale so the LARGER side hits `size`, preserving aspect ratio
 	if H >= W:
@@ -847,12 +839,12 @@ def _permute_time_channel(x):
 
 
 def get_transform(
-	norm_dict: Optional[NormDict] = None,
-	temporal_aug: List[TemporalAugs] = [],
-	spatial_aug: List[SpatialAugs] = [],
+	norm_dict: NormDict | None = None,
+	temporal_aug: Sequence[TemporalAugs] = (),
+	spatial_aug: Sequence[SpatialAugs] = (),
 	normalise_to_float: bool = True,
 	permute_time_channel: bool = True
-) -> Tuple[Callable[[Tensor], Tensor], Optional[List[int]], Optional[float]]:
+) -> tuple[Callable[[Tensor], Tensor], list[int] | None, float | None]:
 	"""Prepare a transform for a video to prepare it for a video model.
 	- Shape must be specified with at least one sampler (temporal), and one crop (spatial)
 	augmentations
@@ -860,13 +852,13 @@ def get_transform(
 	(uint8 T, C, H, W) -> (float C, T, H, W)
 
 	Args:
-		norm_dict (Optional[NormDict], optional): If provided, the mean and standard deviation are applied as the final transform. Defaults to None.
-		temporal_aug (List[TemporalAugs], optional): A list of temporal augmentations to be applied in order. Recommend using 1 sampler to set the number of frames. Defaults to [].
-		spatial_aug (List[SpatialAugs], optional): A list of spatial augmentations to be applied in order. Recommend using 1 crop to set the frame dimensions. Defaults to [].
+		norm_dict (NormDict | None, optional): If provided, the mean and standard deviation are applied as the final transform. Defaults to None.
+		temporal_aug (Sequence[TemporalAugs], optional): A list of temporal augmentations to be applied in order. Recommend using 1 sampler to set the number of frames. Defaults to ().
+		spatial_aug (Sequence[SpatialAugs], optional): A list of spatial augmentations to be applied in order. Recommend using 1 crop to set the frame dimensions. Defaults to ().
 		normalise_to_float (bool, optional): Normalise uint8 to float. Defaults to True.
 		permute_time_channel (bool, optional): Permute tensor from (T, C, H, W) to (C, T, H, W). Defaults to True.
 	Returns:
-			Tuple[Callable[[Tensor], Tensor], Optional[List[int]], Optional[float]]: The transform + a tupler. If Shuffle is used:
+			tuple[Callable[[Tensor], Tensor], list[int] | None, float | None]: The transform + a tupler. If Shuffle is used:
 			- the permutation
 			- the shannon entropy of said permutation
 	"""
@@ -877,11 +869,7 @@ def get_transform(
 
 	# --- 1. Temporal Augmentations (Operates on uint8 T, C, H, W) ---
 	for aug in temporal_aug:
-		x = get_temporal_augs(aug)
-		if x is None:
-			raise Exception(f'produced None temporal aug: {aug.model_dump()}')
-		else:
-			t, possible_tup = x
+		t, possible_tup = get_temporal_augs(aug)
 		if possible_tup is not None:
 			perm, sh_e = possible_tup
 
@@ -889,10 +877,7 @@ def get_transform(
 
 	# --- 4. Spatial Augment ---
 	for aug in spatial_aug:
-		x = get_spatial_augs(aug)
-		if x is None:
-			raise Exception(f'Produced None spatial aug: {aug.model_dump()}')
-		transforms_list.append(x)
+		transforms_list.append(get_spatial_augs(aug))
 
 
 	# Final prep for models

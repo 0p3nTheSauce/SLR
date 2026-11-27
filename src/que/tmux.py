@@ -1,11 +1,7 @@
 import inspect
-from typing import (
-    Optional,
-)
-from logging import Logger, INFO, ERROR
 import subprocess
-
 from contextlib import contextmanager
+from logging import ERROR, INFO, Logger
 
 SESH_NAME = "train"
 
@@ -14,7 +10,7 @@ class tmux_manager:
     def __init__(
         self,
         sesh_name: str = SESH_NAME,
-        logger: Optional[Logger] = None,
+        logger: Logger | None = None,
         init_lazy: bool = True,
     ) -> None:
         self.sesh_name = sesh_name
@@ -61,7 +57,7 @@ class tmux_manager:
             self.print_logger(f"Error occurred while running command: {cmd}", ERROR, include_caller=True)
             self.print_logger(f"Error details: {e.stderr}", ERROR, include_caller=True)
 
-    def setup_tmux_session(self) -> Optional[subprocess.CompletedProcess[bytes]]:
+    def setup_tmux_session(self) -> subprocess.CompletedProcess[bytes] | None:
         """
         Create the train tmux session
         
@@ -80,7 +76,7 @@ class tmux_manager:
         with self.subprocess_error_handler(" ".join(create_sesh_cmd)):
             return subprocess.run(create_sesh_cmd, check=True)
 
-    def check_tmux_session(self) -> Optional[subprocess.CompletedProcess[bytes]]:
+    def check_tmux_session(self) -> subprocess.CompletedProcess[bytes] | None:
         """
         Check if the tmux session exists
 
@@ -102,7 +98,7 @@ class tmux_manager:
                     self.print_logger("Tmux session created.")
     
     
-    def join_session(self) -> Optional[subprocess.CompletedProcess[bytes]]:
+    def join_session(self) -> subprocess.CompletedProcess[bytes] | None:
         """
         Join the tmux session
 
@@ -122,7 +118,7 @@ class tmux_manager:
 
     def _send(
         self, cmd: str
-    ) -> Optional[subprocess.CompletedProcess[bytes]]:  # use with caution
+    ) -> subprocess.CompletedProcess[bytes] | None:  # use with caution
         """Send a command to the given window
 
         Args:
@@ -142,7 +138,7 @@ class tmux_manager:
         with self.subprocess_error_handler(" ".join(tmux_cmd)):
             return subprocess.run(tmux_cmd, check=True)
     
-    def activate_conda_env(self, env_name: str) -> Optional[subprocess.CompletedProcess[bytes]]:
+    def activate_conda_env(self, env_name: str) -> subprocess.CompletedProcess[bytes] | None:
         """Activate the given conda environment in the tmux session
 
         Args:
@@ -154,7 +150,7 @@ class tmux_manager:
         cmd = f"conda activate {env_name}"
         return self._send(cmd)
             
-    def start_python_module(self, executble_path: str) -> Optional[subprocess.CompletedProcess[bytes]]:
+    def start_python_module(self, executble_path: str) -> subprocess.CompletedProcess[bytes] | None:
         """Start the tmux session with the given command
 
         Args:

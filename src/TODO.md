@@ -115,10 +115,6 @@ Misc TODOs:
 - `src/video_dataset.py` (as of 2026-11-03): `load_data_from_json` is annotated `list[Instance]` but
   returns raw dicts under `policy="accepting"`, and `load_split_set` passes the mismatch on as
   `list[Instance] | list[dict]`, so callers `cast`. Overload both on the policy `Literal`.
-- `src/video_transforms.py` has 38 pre-existing ruff errors (as of 2026-10-06): old `typing`
-  aliases (`List`/`Tuple`/`Optional`), unused `run_types` imports, mutable defaults in
-  `get_transform`, bare `raise Exception`. Most are `ruff --fix`-able; do it when next working there
-  (the speed-sampler removal, see above, touches this file).
 - Left over from the 2026-10-15 "next up" list (the next sweep, `flx99idx`, and the chain of its
   best trial `woitlmw6` up to asl2000 are done):
   - Thesis table: replace the stale `MViTv2-B*` stub entry (a test-selected pick) with

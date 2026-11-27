@@ -13,8 +13,6 @@ Que:
 - Que.load_state only handles FileNotFoundError: an unparsable or invalid Runs.json (e.g. hand
     edited) raises from Que(), so the server fails to start. Saves are atomic now, so it can't be
     truncated by a crash, but consider a clear error/fallback to the latest timestamped copy.
-- tmux.py has 8 ruff warnings (unsorted imports, Optional[...] instead of `X | None`); all
-    auto-fixable with `ruff check --fix src/que/tmux.py`.
 
 Shell:
 - add more flexibility to run summarisation
