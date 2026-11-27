@@ -76,11 +76,6 @@ Misc TODOs:
   them from the README's data setup with what they are for. After that, delete
   `labels/instance_cache.json` (the version-1 cache; the 0-based labels use
   `instance_cache_v2.json`), which is only needed to rebuild those labels.
-- The per-venue benchmark notebooks (`results/{satnac_2025,sacair_2026,satnac_2026}/benchmark.ipynb`)
-  each copy-paste the same untyped `all_benchmark.json` loader and LaTeX formatting, differing
-  only in which archs they keep. `results/benchmark/benchmark.ipynb` now has a typed loader
-  (`load_runs`) covering every run; move it into a shared helper module and have the venue
-  notebooks filter its output instead of re-parsing the JSON.
 - **WLASL gloss ambiguity (`before` / `former` / `past`).** See `src/info/WLASL_info.md` ("One
   sign, several glosses"). Check whether Boston University's revised WLASL gloss labels
   (https://www.bu.edu/asllrp/wlasl-alt-glosses.pdf) merge or split these classes, and consider scoring against them, or counting

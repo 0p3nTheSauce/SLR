@@ -176,7 +176,9 @@ gloss called `empty`, split/set naming, what preprocessing changed) and
   - `saicist` — per-instance analysis: correlation plots, over/underachiever JSONs, notebook.
   - `sacair_2026` — benchmark + results notebooks, CSV.
   - `benchmark` — `benchmark.ipynb`: every run in `all_benchmark.json` (all models), with
-    the method, environment, coverage, summary and full tables in one file.
+    the method, environment, coverage, summary and full tables in one file. Its loader and the
+    per-venue table helpers (`venue_runs`/`venue_latex`, used by each venue's `benchmark.ipynb`)
+    are in `benchmark/helpers.py`.
   - `stats` — dataset-stat notebooks.
   - `augmentation_demos` — illustrative notebooks, one per augmentation type.
   - `chained_vs_direct` — validation accuracy per epoch of MViTv2-S trained directly from K400
