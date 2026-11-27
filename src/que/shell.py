@@ -54,7 +54,6 @@ from src.que.core import (
     sweep_info_validate,
 )
 
-# from configs import get_avail_splits, ENTITY, PROJECT_BASE, get_train_parser, ZFILL
 from src.que.tmux import tmux_manager
 from src.run_types import ENTITY, PROJECT_BASE, ZFILL
 
