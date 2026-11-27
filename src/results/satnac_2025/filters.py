@@ -1,5 +1,5 @@
 # from src.results import match
-# from src.run_types import CUTOFF_9_NAMES
+# from src.run_types import CUTOFF_9_1_INDEXED_NAMES
 
 # sampler16 = {"target_length": 16, "max_wobble": 0, "type": "og", "randomise": False}
 # sampler32 = {"target_length": 32, "max_wobble": 0, "type": "og", "randomise": False}
@@ -67,7 +67,7 @@
 #     "results": {"best_val_acc": lambda x: x > acc_cuttoff},
 #     "admin": {
 #         # "model": lambda x: x not in ignore_models,
-#         "split": lambda x: x in CUTOFF_9_NAMES},
+#         "split": lambda x: x in CUTOFF_9_1_INDEXED_NAMES},
 #     "data" : data
 # }
 

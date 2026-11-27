@@ -76,7 +76,7 @@ filters = {
     "scheduler": lambda x: x is None,
     "results": {"best_val_acc": lambda x: x > acc_cuttoff},
     "admin": {"model": lambda x: x not in ignore_models,
-            #   "split": lambda x: x in CUTOFF_9_NAMES},
+            #   "split": lambda x: x in CUTOFF_9_1_INDEXED_NAMES},
     },
     "data" : data
 }

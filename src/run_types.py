@@ -82,7 +82,6 @@ AVAIL_SETS : TypeAlias = Literal["train", "val", "test"]
 ORIGINAL_SPLITS : TypeAlias = Literal["asl100", "asl300", "asl1000", "asl2000"]
 #Splits with different frame cuttoff
 CUTOFF_SPLITS : TypeAlias = Literal["asl100_cutoff_9", "asl300_cutoff_9", "asl1000_cutoff_9", "asl2000_cutoff_9"]
-CUTOFF_9_NAMES : list[CUTOFF_SPLITS] = ["asl100_cutoff_9", "asl300_cutoff_9", "asl1000_cutoff_9", "asl2000_cutoff_9"]
 #Splits reconstructed from the worst and fewest classes
 WORST_SPLITS : TypeAlias = Literal["asl100_bottom", "asl100_worst"]
 #Original splits as labelled before the 0-indexed frame-start fix (preprocess.py cache version 2),
