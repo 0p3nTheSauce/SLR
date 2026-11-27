@@ -81,9 +81,6 @@ Misc TODOs:
   only in which archs they keep. `results/benchmark/benchmark.ipynb` now has a typed loader
   (`load_runs`) covering every run; move it into a shared helper module and have the venue
   notebooks filter its output instead of re-parsing the JSON.
-- `configfiles/asl100/MViTv2_B_32x3/exp013.toml` says it is "same as ... but with warm up", but
-  it has no `[scheduler.warm_up]` block, and its Que run has no warmup either. Fix the comment, or
-  rerun it with the warmup it was meant to have. No MViTv2_B_32x3 run so far has used warmup.
 - `visualise2.plot_frame_grid`'s `adapt=True` sizes cells from the frames' pixels with a
   hardcoded 5 in per 256 px, unlike the dpi-based `scale` of `animate_frames`/
   `_frame_panel_size`. Its height/width were also swapped (fixed). No tracked code uses it, so
