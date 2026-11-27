@@ -60,10 +60,6 @@ Misc TODOs:
   `tests/test_training.py`). Returning the main scheduler directly would fix it, but shifts every
   no-warm-up config (e.g. all of `configfiles/Satnac_2025`) by an epoch, so decide whether that's
   acceptable first.
-- `results/seed_comparison/results.ipynb` only covers the `S3D_13idpda6.toml` seed runs (its
-  filters.py now pins `admin.config_path`). Extend it to compare `S3D_czopef0v.toml`'s seed runs,
-  which have finished. Their best val loss is already in `results/sweeping/suggest_sweep.ipynb`,
-  stashed as `asl100_cutoff_9_S3D_seed_comparison_czopef0v_runs.json`.
 - **Remove the speed sampler and the AugComparison experiments.** `sample_speed_perturbed` only
   resamples a short window of consecutive frames, not the whole sign (see its docstring), so its
   runs are already left out of `results/aug_comparison` (and the thesis). The full removal (code,

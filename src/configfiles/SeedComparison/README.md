@@ -17,7 +17,10 @@ told apart by `admin.config_path`.
   that sweep's large-`eps` optimizer regime is reliably better than sweep 6's best, or just a
   lucky seed. Its 10 seeds give a best val loss of 1.193 ± 0.074, so the original trial (1.186)
   was typical, not lucky. Sweep 6's best trial (1.264) is within 1 seed std of that mean,
-  though, so the large-`eps` regime isn't clearly better.
+  though, so the large-`eps` regime isn't clearly better. On the same split as `13idpda6`, its
+  seeds are worse on every test metric and vary about twice as much (test top-1 67.44 ± 2.08 vs
+  73.72 ± 1.03; test loss 1.446 ± 0.091 vs 1.029 ± 0.034), see
+  [seed_comparison](../../results/seed_comparison/results.ipynb) (2026-11-27).
 - `woitlmw6` is the best trial (by best val loss) of `MViTv2_S_e` sweep 2 (`flx99idx`, Que_v2
   job 55), on the corrected 0-based `asl100`, unlike the S3D ones. Queued 2026-11-05 as Que_v2
   group `seedcmp-MViTv2_S_e`, after the thesis's final chain of the same config
