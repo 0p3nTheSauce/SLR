@@ -65,7 +65,9 @@ min_delta = 0.01
 # Sampler
 # Crop
 # same as /configfiles/RandAug/MViT_B_32x3_eda_ops3_no_wobble.toml
-# but with warm up
+# Meant to add a 5-epoch warm up (start_factor 0.1 -> 1.0), but it was written as flat [scheduler]
+# keys rather than a [scheduler.warm_up] block, so the parser ignored it; the 2026-06-30 config
+# migration (158e881) then dropped the keys. Neither this config nor its Que run has a warm up.
 # updated by script
 # updated by script
 # updated by script to remove training.type
