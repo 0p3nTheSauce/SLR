@@ -37,15 +37,6 @@ Misc TODOs:
   Exception from wandb's own hyperband/early-terminate thread-kill mechanism currently gets
   either silently swallowed or reported indistinguishably from a real crash, depending on
   which layer it surfaces at.
-- `visualise2.plot_frame_grid` now exists as the convention-following (returns `(fig, axes)`,
-  saved via `save_fig`) replacement for the legacy `utils.plt_display_grid` (which saves
-  directly via its own `output` param, and doesn't mkdir the parent dir first -- unlike
-  `save_fig`). `src/results/error_analysis/eda_performers.ipynb` and `visualise2.FrameVisualiser`
-  have been migrated; still on the old `utils.plt_display_grid` directly:
-  `src/results/dataset_analysis/view_dataset_by_admin_info.ipynb`,
-  `src/results/augmentation_demos/{autoaugment,cropping_norms,randaugment}.ipynb`,
-  `src/results/bottom_worst_splits/{100_worst,100_fewest}.ipynb`. Migrate opportunistically
-  when next touching one of these rather than as a standalone sweep.
 - `CompRes` (src/run_types.py) doesn't record epochs trained or the epoch of the best val loss,
   so `results/sweeping/suggest_sweep.ipynb` can't show where hyperband/early stopping cut trials
   short from the Que alone (wandb's `Epoch` summary has it). It works around this by stashing
@@ -72,6 +63,21 @@ Misc TODOs:
   them from the README's data setup with what they are for. After that, delete
   `labels/instance_cache.json` (the version-1 cache; the 0-based labels use
   `instance_cache_v2.json`), which is only needed to rebuild those labels.
+- **Review and update `results/sweeping/suggest_sweep.ipynb`** (Luke, 2026-11-27):
+  - Type errors: pyright (run on the notebook exported as a script) reports 2, both from the
+    ambiguous pandas type of `mvit_s_finished` (built in the "MViTv2_S_16x4_e sweep 0" section):
+    its `.sort_values("best_val_loss")` matches no overload, and passing it to `suggest_ranges`
+    isn't a `DataFrame`.
+  - The 59-line all-commented "Stash the runs from the Que" cell (the `find_runs`/`fetch_runs`
+    stash calls and the wandb-history epoch stash) belongs in `results/sweeping/helpers.py` as
+    functions the notebook calls, not as commented-out code.
+  - Its correlation scatters (`plot_param_effects`, via `plot_metric_correlation`) draw a linear
+    fit beside Kendall's tau, which the style guide no longer allows for new figures (see
+    `src/info/plotting_conventions.md`, Styling). First give `plot_metric_correlation` a way to
+    drop the fit, keeping it for paper figures (`results/satnac_*` and the like). Decide whether
+    `results/error_analysis/correlation_f1.ipynb`, which feeds the SATNAC 2026 paper as well as
+    the thesis, counts as a paper figure; `results/dataset_analysis/reproduce_f1_correlation.ipynb`
+    is the other caller.
 - **WLASL gloss ambiguity (`before` / `former` / `past`).** See `src/info/WLASL_info.md` ("One
   sign, several glosses"). Check whether Boston University's revised WLASL gloss labels
   (https://www.bu.edu/asllrp/wlasl-alt-glosses.pdf) merge or split these classes, and consider scoring against them, or counting
