@@ -267,3 +267,18 @@ rerun only rewrote the plain splits. Once the asl100_cutoff_9 sweep (`510lhysg`)
 1-based `*_cutoff_9` labels and `src/runs/*_cutoff_9` dirs were renamed to `*_cutoff_9_1_indexed` too
 (2026-10-15, with their Que runs updated, including the `weight_path`s of transfer runs). No
 0-based `cutoff_9` split has been made.
+
+Decisions that came with the rerun:
+
+* **No short-clip cutoff for final results** (2026-09-26): train on the plain splits, not
+  `*_cutoff_9`, to match the original WLASL loader, which only skips videos under 9 frames (no clip
+  is that short).
+* **The thesis's dataset figures describe the plain splits** (2026-10-06): no instance removed,
+  but with the necessary fixes (corrected 0-based frame ranges and our YOLO bboxes; WLASL's own
+  bboxes are in the original videos' coordinates, so unusable). Results trained on the 1-based
+  labels are not rerun, but get a footnote on the preprocessing differences (1-based starts,
+  `cutoff_9`).
+
+The follow-ups were done by 2026-10-06: `frame_ranges.ipynb` rerun (every label matches its
+annotation except the 296 resets, no frames lost), the dataset figures regenerated from the plain
+splits, and new configs (sweep 2 onwards, `woitlmw6`'s chain) on the plain splits.

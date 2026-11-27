@@ -8,11 +8,11 @@ Misc TODOs:
   alternatives in the Setup cells, their figures kept under their own stubs. If the thesis keeps
   several, give the notebooks a run list instead.
 - Idea (Luke, 2026-10-30): ensemble the best S3D sweep trial (sweep 7, `u8yashg8`: `cs9lwmiy`)
-  with the best MViTv2-S sweep trial (sweep 1's `5mzfq88e`, or sweep 2's best once `flx99idx`
-  finishes), averaging softmaxes as `results/sweeping/ensemble.py` does for one sweep's top trials.
-  That script ranks within one sweep, so it needs a variant taking explicit runs. Check both
-  checkpoints were trained and are tested on the same split and class indexing (sweeps 0-1 ran on
-  the 1-indexed `asl100_cutoff_9`, sweep 2 on the corrected `asl100`).
+  with the best MViTv2-S sweep trial (sweep 2's `woitlmw6`, from `flx99idx`, now finished),
+  averaging softmaxes as `results/sweeping/ensemble.py` does for one sweep's top trials.
+  That script ranks within one sweep, so it needs a variant taking explicit runs. The two were
+  trained on different labels (sweep 7 on the 1-indexed `asl100_cutoff_9_1_indexed`, sweep 2 on
+  the plain `asl100`), so retrain or re-test one on the other's split before averaging.
 - S3D sweep 7 (`u8yashg8`, which the thesis's S3D finals `S3D_cs9lwmiy.toml` come from) ran with
   `eta_min = 0` and no hold, the technicality MViTv2_S_e sweep 2 (`flx99idx`) was rerun to fix.
   The finals' 43-epoch cap is harmless (every stage peaked at epochs 36-38, and the LR is held at
@@ -68,30 +68,14 @@ Misc TODOs:
   resamples a short window of consecutive frames, not the whole sign (see its docstring), so its
   runs are already left out of `results/aug_comparison` (and the thesis). The full removal (code,
   configs, results, Que runs, run dirs) is planned in `src/remove_speed_sampler_plan.md` on the
-  `feat/remove-speed-sampler` branch, with three decisions still open.
-- **Finish the switch to the 0-based labels.** The plain splits (`asl100`/.../`asl2000`) were
-  regenerated on 2026-10-05, with the old 1-based ones kept as `*_1_indexed` (see
-  `src/info/WLASL_info.md`, "The 0-based rerun"). Remaining:
-  - Rerun `src/results/dataset_analysis/frame_ranges.ipynb` against the new labels: every label
-    should "match annotation" and lose no frames, with the 296 resets unchanged.
-  - Regenerate the dataset figures (`num_instance_splits.ipynb`, `wlasl_stats_set_level.ipynb`)
-    from the plain splits.
-  - Switch the configs/`CUTOFF_9_NAMES` users over to the plain splits (see decisions below).
-
-  Decision (2026-09-26): the final results should not remove any short clips, to match the
-  original WLASL loader, which only skips videos under 9 frames, and no clip is that short. So
-  train on the no-cutoff splits, not `*_cutoff_9` (which after a 0-based rerun would still remove
-  `15144`, 9 frames).
-  Decision (2026-10-06), for the thesis: dataset figures describe the plain splits, i.e. no
-  instance removed, but with the necessary fixes (corrected, 0-based frame ranges and our YOLO
-  bboxes; WLASL's own bboxes are in the original videos' coordinates, so unusable). Results that
-  would need retraining are not rerun, but get a footnote on the preprocessing differences
-  (1-based starts, `cutoff_9`).
+  `feat/remove-speed-sampler` branch, with three decisions still open. That branch is one commit
+  on top of a main from 2026-10-06 (93 commits behind as of 2026-11-27), so rebase it first.
 - **Release the 1-based labels**, as a GitHub release like v1.0 (`splits.zip`, `WLASL2000.zip`),
-  so the earlier experiments can be reproduced: zip the `*_1_indexed`, (once renamed)
-  `*_cutoff_9_1_indexed`, `asl100_bottom` and `asl100_worst` label dirs, and link them from the README's data setup with what they
-  are for. After that, delete `labels/instance_cache.json`, which is only needed to rebuild those
-  labels.
+  so the earlier experiments can be reproduced: zip the `*_1_indexed`, `*_cutoff_9_1_indexed`,
+  `asl100_bottom` and `asl100_worst` label dirs (in `data/WLASL/preprocessed/labels/`), and link
+  them from the README's data setup with what they are for. After that, delete
+  `labels/instance_cache.json` (the version-1 cache; the 0-based labels use
+  `instance_cache_v2.json`), which is only needed to rebuild those labels.
 - The per-venue benchmark notebooks (`results/{satnac_2025,sacair_2026,satnac_2026}/benchmark.ipynb`)
   each copy-paste the same untyped `all_benchmark.json` loader and LaTeX formatting, differing
   only in which archs they keep. `results/benchmark/benchmark.ipynb` now has a typed loader
@@ -135,13 +119,14 @@ Misc TODOs:
   aliases (`List`/`Tuple`/`Optional`), unused `run_types` imports, mutable defaults in
   `get_transform`, bare `raise Exception`. Most are `ruff --fix`-able; do it when next working there
   (the speed-sampler removal, see above, touches this file).
-- **Next up (as of 2026-10-15).** Thesis table: replace the stale `MViTv2-B*` stub entry (a test-selected
-  pick) with val-loss-selected runs, and add the 5-trial sweep-1 ensemble (label it an ensemble) from
-  `results/sweeping/stashed_results/asl100_cutoff_9_MViTv2_S_16x4_e_510lhysg_ensemble_.json`. Then the next
-  sweep: draft `configfiles/sweeps/MViTv2_S_e/exp000` on plain `asl100` with a small positive `eta_min`
-  (about 6 days for 20 trials). Optional GPU work for stronger thesis numbers: the sweep-1 best config on
-  asl300 (about 16 h, initialised from trial `5mzfq88e`'s checkpoint), then asl1000 and asl2000.
-  Clear the stale sweep (`510lhysg`, 20/20) in `src/que/state/Server.json` when the next one is set.
+- Left over from the 2026-10-15 "next up" list (the next sweep, `flx99idx`, and the chain of its
+  best trial `woitlmw6` up to asl2000 are done):
+  - Thesis table: replace the stale `MViTv2-B*` stub entry (a test-selected pick) with
+    val-loss-selected runs, and add the 5-trial sweep-1 ensemble (label it an ensemble) from
+    `results/sweeping/stashed_results/asl100_cutoff_9_MViTv2_S_16x4_e_510lhysg_ensemble_.json`.
+    Not checked on 2026-11-27 (the thesis repo isn't on the training server); may already be done.
+  - The finished sweep `510lhysg` (20/20) is still set in `src/que/state/Server.json`. Harmless
+    while the v1 Que is off (see `src/que/todo`); clear it if the v1 Que is ever revived.
 - Experiment tracking for Que_v2 (agreed 2026-10-22: build this rather than revive the v1 Que
   for it). Que_v2 only schedules; results live in each run's `run.json` (a `CompExpInfo`,
   written by `train_and_test.py` / `sweep_trial.py`) under `src/runs/`. `results/sweeping/helpers.py`

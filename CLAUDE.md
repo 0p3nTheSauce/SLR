@@ -79,7 +79,13 @@ The repo tracks outstanding work as plain-text/markdown TODO files scattered by 
 one central list. **Check these before starting related work, and keep them current**: when you
 complete or invalidate an item, remove/update it; when you spot a new problem area while doing
 other work (dead code, drifted docs, a hacky workaround, a missing test), add a TODO for it in the
-relevant file (or create one) instead of letting it go unrecorded. Known TODO files as of
+relevant file (or create one) instead of letting it go unrecorded.
+
+**At the end of every session, re-check the TODO items related to that session's work** and
+update or remove any that the work has completed, changed or made stale (e.g. "once X finishes"
+after X has finished, or a "Next up" list that has moved on). Stale TODOs are worse than none.
+
+Known TODO files as of
 2026-09-26:
 
 - `src/TODO.md` — misc repo-wide TODOs.
