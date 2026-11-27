@@ -105,9 +105,6 @@ Misc TODOs:
   the 0-based rerun doesn't touch them, unlike the plain splits (whose old labels were kept as
   `*_1_indexed`, see `src/info/WLASL_info.md`). Rebuild them from the new labels (and keep the
   old ones alongside, as for the plain splits) if they're used for final results.
-- `src/video_dataset.py` (as of 2026-11-03): `load_data_from_json` is annotated `list[Instance]` but
-  returns raw dicts under `policy="accepting"`, and `load_split_set` passes the mismatch on as
-  `list[Instance] | list[dict]`, so callers `cast`. Overload both on the policy `Literal`.
 - Left over from the 2026-10-15 "next up" list (the next sweep, `flx99idx`, and the chain of its
   best trial `woitlmw6` up to asl2000 are done):
   - Thesis table: replace the stale `MViTv2-B*` stub entry (a test-selected pick) with

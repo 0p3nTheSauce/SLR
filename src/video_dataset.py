@@ -8,6 +8,7 @@ from typing import (
     TypeAlias,
     cast,
     get_args,
+    overload,
 )
 
 import torch
@@ -54,15 +55,33 @@ LOAD_DATA_POLICY: TypeAlias = Literal["strict", "accepting"]
 # Utility functions
 
 
+@overload
+def load_data_from_json(json_path: str | Path, policy: Literal["strict"]) -> list[Instance]: ...
+@overload
+def load_data_from_json(
+    json_path: str | Path, policy: Literal["accepting"]
+) -> list[dict[str, Any]]: ...
+@overload
 def load_data_from_json(
     json_path: str | Path, policy: LOAD_DATA_POLICY
-) -> list[Instance]:
-    """Load list of Instance from a json file
+) -> list[Instance] | list[dict[str, Any]]: ...
+def load_data_from_json(
+    json_path: str | Path, policy: LOAD_DATA_POLICY
+) -> list[Instance] | list[dict[str, Any]]:
+    """Load a labels json file (a list of instances).
 
     Args:
-        json_path (Union[str, Path]): Path to json file
+        json_path (str | Path): Path to the json file.
+        policy (LOAD_DATA_POLICY): "strict" validates each item as an `Instance`;
+            "accepting" returns the raw dicts unvalidated, for labels from older
+            preprocessing that no longer match `Instance`.
+
+    Raises:
+        TypeError: If the file doesn't hold a list.
+
     Returns:
-        List[Instance]: List of Instances
+        list[Instance] | list[dict[str, Any]]: `Instance`s under "strict", dicts under
+            "accepting" (the overloads give the precise type for a literal policy).
     """
     with open(json_path, "r") as f:
         data = json.load(f)
@@ -73,7 +92,7 @@ def load_data_from_json(
     if policy == "strict":
         return [Instance.model_validate(item) for item in data]
 
-    return data
+    return cast(list[dict[str, Any]], data)
 
 
 def get_wlasl_info(split: AVAIL_SPLITS, set_name: AVAIL_SETS) -> DataSetInfo:
@@ -156,9 +175,22 @@ def get_labels_path(set_name: AVAIL_SETS, labels_dir: Path, label_suffix: str) -
     return label_file
 
 
+@overload
+def load_split_set(
+    split: AVAIL_SPLITS, set_name: AVAIL_SETS, policy: Literal["strict"]
+) -> list[Instance]: ...
+@overload
+def load_split_set(
+    split: AVAIL_SPLITS, set_name: AVAIL_SETS, policy: Literal["accepting"]
+) -> list[dict[str, Any]]: ...
+@overload
+def load_split_set(
+    split: AVAIL_SPLITS, set_name: AVAIL_SETS, policy: LOAD_DATA_POLICY
+) -> list[Instance] | list[dict[str, Any]]: ...
 def load_split_set(
     split: AVAIL_SPLITS, set_name: AVAIL_SETS, policy: LOAD_DATA_POLICY
 ) -> list[Instance] | list[dict[str, Any]]:
+    """A split's set's labels, loaded as for `load_data_from_json` under `policy`."""
     split_set = get_wlasl_info(split, set_name)
     return load_data_from_json(
         get_labels_path(set_name, split_set["labels"], split_set["label_suff"]), policy
@@ -174,7 +206,7 @@ def load_split_instances(split: AVAIL_SPLITS) -> dict[str, Instance]:
     return {
         inst.video_id: inst
         for set_name in get_args(AVAIL_SETS)
-        for inst in cast(list[Instance], load_split_set(split, set_name, "strict"))
+        for inst in load_split_set(split, set_name, "strict")
     }
 
 
@@ -232,17 +264,15 @@ class VideoDataset(Dataset):
         self.include_meta = include_meta
         self.item_transforms = item_transforms
 
-        self.data = load_data_from_json(
-            get_labels_path(
-                set_info["set_name"], set_info["labels"], set_info["label_suff"]
-            ),
-            policy=load_policy,
+        labels_path = get_labels_path(
+            set_info["set_name"], set_info["labels"], set_info["label_suff"]
         )
-
-        if load_policy == "accepting":
-            self.data = cast(list[dict[str, Any]], self.data)
-        elif load_policy == "strict":
-            self.data = [inst.model_dump() for inst in self.data]
+        # Kept as dicts either way; "strict" only validates them first.
+        self.data: list[dict[str, Any]]
+        if load_policy == "strict":
+            self.data = [inst.model_dump() for inst in load_data_from_json(labels_path, "strict")]
+        else:
+            self.data = load_data_from_json(labels_path, "accepting")
 
         self.classes = {inst["label_num"] for inst in self.data}
         self.num_classes = len(self.classes)
@@ -255,7 +285,7 @@ class VideoDataset(Dataset):
         ).to(torch.uint8)
 
     def __getitem__(self, idx):
-        item = cast(dict[str, Any], self.data[idx])
+        item = self.data[idx]
         frames = self.__manual_load__(item)
 
         if self.item_transforms is not None:
