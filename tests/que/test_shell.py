@@ -258,11 +258,8 @@ class FakeServerContext:
 class TestSetMaxRuns:
     @pytest.fixture
     def context(
-        self, harness: ShellHarness, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+        self, harness: ShellHarness, tmp_path: Path
     ) -> FakeServerContext:
-        # _get_daemon_parser does a bare `from configs import ...`, which only resolves with
-        # src/ on the path (as setup.sh's `python -m que.shell` from src/ provides).
-        monkeypatch.syspath_prepend(str(Path(__file__).parents[2] / "src"))
         context = FakeServerContext(tmp_path / "base.py")
         harness.shell.server_context = context  # type: ignore[assignment]
         return context

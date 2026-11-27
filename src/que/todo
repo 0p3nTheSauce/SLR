@@ -1,11 +1,5 @@
 
 Que:
-- shell.py mixes `from src.configs import ...` with bare `from configs import ...` /
-    `from utils import ...` (lazy imports inside methods). The bare form only resolves because
-    setup.sh launches `python -m que.shell`/`que.server` from inside src/; it breaks under pytest
-    from the repo root (tests/que/test_shell.py's TestSetMaxRuns has to prepend src/ to sys.path),
-    and can load the same module twice under two names. Switch them all to `src.`-prefixed imports
-    (core.py's were switched on 2026-10-02).
 - Que reads (list_runs, peak_run, summarise_runs, len_sweep_runs, ...) don't take the Que's lock,
     only mutations do (see core._persists). The manager serves each connection on its own thread,
     so a read can interleave with a mutation from another client (e.g. the shell listing while the

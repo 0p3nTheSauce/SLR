@@ -28,7 +28,7 @@ from rich.syntax import Syntax
 from rich.table import Table
 from rich.text import Text
 
-from src.configs import get_avail_splits, get_train_parser
+from src.configs import get_avail_splits, get_train_parser, take_args
 
 # locals
 # import configs
@@ -56,7 +56,7 @@ from src.que.core import (
 
 # from configs import get_avail_splits, ENTITY, PROJECT_BASE, get_train_parser, ZFILL
 from src.que.tmux import tmux_manager
-from src.run_types import ENTITY
+from src.run_types import ENTITY, PROJECT_BASE, ZFILL
 
 LOG_POLL_INTERVAL = 1.0
 """Seconds between polls of the server while following a log (see QueShell._follow_log)."""
@@ -740,8 +740,6 @@ class QueShell(cmdLib.Cmd):
         """Create with progress indication"""
         with self.console.status("[bold green]Creating...", spinner="dots"):
             try:
-                from configs import take_args
-
                 args = shlex.split(arg)
                 maybe_args = take_args(sup_args=args)
             except SystemExit:
@@ -773,9 +771,6 @@ class QueShell(cmdLib.Cmd):
 
     def do_add(self, arg):
         """Add run with feedback"""
-        with self.console.status("[bold green]Importing...", spinner="dots"):
-            from configs import ZFILL, take_args
-
         args = shlex.split(arg)
         parser = self._get_add_parser()
         try:
@@ -1194,7 +1189,7 @@ class QueShell(cmdLib.Cmd):
     #   Worker
 
     def do_worker(self, arg):
-        from utils import gpu_manager
+        from src.utils import gpu_manager  # lazy: src.utils pulls in torch/cv2/wandb
 
         parsed_args = self._parse_args_or_cancel("worker", arg)
         if parsed_args is None:
@@ -1836,8 +1831,6 @@ class QueShell(cmdLib.Cmd):
     # direct indexing
 
     def _get_add_parser(self) -> argparse.ArgumentParser:
-        from configs import get_train_parser
-
         train_parser = get_train_parser(
             prog="add", desc="Add a completed training run to old_runs"
         )
@@ -1964,8 +1957,6 @@ class QueShell(cmdLib.Cmd):
     # Other
 
     def _get_daemon_parser(self) -> argparse.ArgumentParser:
-        from configs import PROJECT_BASE
-
         parser = argparse.ArgumentParser(
             description="Interact with the worker process", prog="daemon"
         )
@@ -2139,8 +2130,6 @@ class QueShell(cmdLib.Cmd):
         return parser
 
     def _get_wandb_parser(self) -> argparse.ArgumentParser:
-        from configs import ENTITY, PROJECT_BASE
-
         likely_projects = [
             f"{PROJECT_BASE}-{split[3:]}" for split in get_avail_splits()
         ]
