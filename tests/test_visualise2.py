@@ -41,6 +41,7 @@ from src.visualise2 import (
     plot_bboxes_on_canvas,
     plot_clip_grid,
     plot_dimension_distributions,
+    plot_frame_grid,
     plot_frame_grid_topk,
     plot_metric_correlation,
     save_fig,
@@ -233,6 +234,25 @@ def test_plot_metric_correlation_log_x() -> None:
     line_x, line_y = (np.asarray(d) for d in ax.get_lines()[0].get_data())
     assert line_x[0] == pytest.approx(1e-5) and line_x[-1] == pytest.approx(1e-2)
     assert line_y[0] == pytest.approx(4.0) and line_y[-1] == pytest.approx(1.0)
+
+
+class TestFrameGrid:
+    def test_default_figure_is_figsize_wide_with_frame_aspect(self) -> None:
+        fig, axes = plot_frame_grid(torch.rand(8, 3, 24, 16), num=8, cols=4)
+        width, height = fig.get_size_inches()
+        assert axes.shape == (2, 4)
+        assert width == pytest.approx(FIGSIZE[0])
+        assert height == pytest.approx(2 * (FIGSIZE[0] / 4) * 24 / 16)
+
+    def test_explicit_size_is_per_cell(self) -> None:
+        fig, _ = plot_frame_grid(torch.rand(8, 3, 16, 16), num=6, size=(2.0, 3.0), cols=3)
+        assert tuple(fig.get_size_inches()) == pytest.approx((6.0, 6.0))
+
+    def test_title_adds_height_above_the_cells(self) -> None:
+        frames = torch.rand(8, 3, 16, 16)
+        plain, _ = plot_frame_grid(frames, num=4, size=(1.0, 1.0), cols=4)
+        titled, _ = plot_frame_grid(frames, num=4, size=(1.0, 1.0), cols=4, title="t")
+        assert titled.get_size_inches()[1] == pytest.approx(plain.get_size_inches()[1] + 0.45)
 
 
 class TestFrameGridTopK:

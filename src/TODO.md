@@ -81,10 +81,6 @@ Misc TODOs:
   only in which archs they keep. `results/benchmark/benchmark.ipynb` now has a typed loader
   (`load_runs`) covering every run; move it into a shared helper module and have the venue
   notebooks filter its output instead of re-parsing the JSON.
-- `visualise2.plot_frame_grid`'s `adapt=True` sizes cells from the frames' pixels with a
-  hardcoded 5 in per 256 px, unlike the dpi-based `scale` of `animate_frames`/
-  `_frame_panel_size`. Its height/width were also swapped (fixed). No tracked code uses it, so
-  replace `adapt` with `scale` (or a FIGSIZE-fitted default, as `plot_frame_grid_topk` has).
 - **WLASL gloss ambiguity (`before` / `former` / `past`).** See `src/info/WLASL_info.md` ("One
   sign, several glosses"). Check whether Boston University's revised WLASL gloss labels
   (https://www.bu.edu/asllrp/wlasl-alt-glosses.pdf) merge or split these classes, and consider scoring against them, or counting

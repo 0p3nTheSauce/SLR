@@ -1182,8 +1182,7 @@ def _draw_frame_grid(fig: FigureBase, sampled: Tensor, cols: int) -> np.ndarray:
 def plot_frame_grid(
     frames: Tensor,
     num: int,
-    size: tuple[float, float] = (5.0, 5.0),
-    adapt: bool = False,
+    size: tuple[float, float] | None = None,
     cols: int = 8,
     title: str | None = None,
 ):
@@ -1194,10 +1193,9 @@ def plot_frame_grid(
 
     frames: (T, C, H, W) tensor, RGB channel order.
     num: number of frames to show, evenly sampled across `frames`. Must be >= 1.
-    size: (width, height) in inches per grid cell.
-    adapt: if True, scale `size` from the frames' actual resolution instead of
-        using `size` as given -- useful when frame_size differs from the
-        256x256 this default was tuned against.
+    size: (width, height) in inches per grid cell. Defaults to None: sized from the
+        frames' aspect ratio so the figure is FIGSIZE wide, which keeps its text the
+        same displayed size as other figures' (see `_fitted_cell_size`).
     cols: max frames per row; unused cells in the last row are hidden.
 
     Returns (fig, axes) -- axes is a 2D array (rows x cols), the same
@@ -1207,13 +1205,12 @@ def plot_frame_grid(
     """
     sampled = _sample_frames(frames, num)
 
-    if adapt:
-        factor = 5 / 256
-        h, w = frames.shape[2], frames.shape[3]
-        size = (w * factor, h * factor)
+    if size is None:
+        size = _fitted_cell_size(frames, cols, FIGSIZE[0])
 
     rows = math.ceil(len(sampled) / cols)
-    fig = plt.figure(figsize=(size[0] * cols, size[1] * rows))
+    title_h = 0.45 if title else 0.0  # inches, added above the cells rather than taken from them
+    fig = plt.figure(figsize=(size[0] * cols, size[1] * rows + title_h))
     axes = _draw_frame_grid(fig, sampled, cols)
 
     # All axes have axis("off") -- no tick/axis labels for tight_layout to
@@ -1224,7 +1221,7 @@ def plot_frame_grid(
     top = 0.995
     if title:
         fig.suptitle(title)
-        top = 1 - 0.45 / fig.get_figheight()
+        top = 1 - title_h / fig.get_figheight()
     fig.subplots_adjust(left=0.005, right=0.995, top=top, bottom=0.005, wspace=0.02, hspace=0.02)
 
     return fig, axes
