@@ -27,8 +27,8 @@ import gc
 import json
 
 import torch
-import torch.nn as nn
 import torchvision.models.video as tvm
+from torch import nn
 
 MODELS = {
     "s3d": tvm.s3d,
