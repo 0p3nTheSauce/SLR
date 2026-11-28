@@ -216,8 +216,8 @@ class Daemon:
                 self.worker.cleanup()
                 cnt = 0
 
-            except Exception as e:  # noqa: BLE001
-                self.logger.error(f"Supervisor error: {e}")
+            except Exception:  # the supervisor loop must survive and retry any error
+                self.logger.exception("Supervisor error")
                 cnt += 1
                 if cnt > retries:
                     self.logger.error("Too many consecutive errors. Exiting supervisor.")
@@ -263,7 +263,7 @@ class Daemon:
             return True
         except PermissionError:
             self.logger.error(f"No permission to send signal {sig} to process {pid}.")
-        except Exception as e:  # noqa: BLE001
+        except OSError as e:
             self.logger.error(f"Failed to send signal {sig} to process {pid}: {e}")
         return False
 

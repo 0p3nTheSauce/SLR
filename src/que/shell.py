@@ -505,7 +505,7 @@ class QueShell(cmdLib.Cmd):
             yield
             if message and not self.failed:
                 self.console.print(f"[bold green]✓ {message} [/bold green]")
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001 -- command boundary: the server's proxies re-raise any type
             self.failed = True
             if error:
                 self.console.print(
@@ -574,7 +574,7 @@ class QueShell(cmdLib.Cmd):
             try:
                 self._reconnect_proxies()
                 self.console.print("[bold green][OK][/bold green] Reconnected!\n")
-            except Exception as reconnect_error:  # noqa: BLE001
+            except (OSError, EOFError, RuntimeError) as reconnect_error:  # connect_manager gives up with RuntimeError
                 self._fail(
                     f"[bold red][ERROR][/bold red] Reconnection failed: {reconnect_error}"
                 )
@@ -743,7 +743,7 @@ class QueShell(cmdLib.Cmd):
             except SystemExit:
                 self._fail("[yellow]Create cancelled (incorrect arguments)[/yellow]")
                 return
-            except Exception as e:  # noqa: BLE001
+            except (OSError, ValueError) as e:  # bad quoting, config file, or config values
                 self._fail(f"[red]Create cancelled (error: {e})[/red]")
                 return
 
@@ -1474,7 +1474,7 @@ class QueShell(cmdLib.Cmd):
             subprocess.run(com, check=False)
         except KeyboardInterrupt:
             self.console.print("\n[cyan]Stopped streaming journalctl logs[/cyan]")
-        except Exception as e:  # noqa: BLE001
+        except OSError as e:
             self._fail(f"[red]Error streaming journalctl logs: {e}[/red]")
 
     # Helper functions for parsing
@@ -2185,12 +2185,9 @@ def ssh_tunnel_maker(
 
     tunnel = subprocess.Popen(ssh_cmd)
     time.sleep(1)  # give the tunnel a moment to establish
-
-    try:
-        return tunnel
-    except Exception:
-        tunnel.terminate()
-        raise
+    if tunnel.poll() is not None:
+        raise ConnectionError(f"ssh exited with code {tunnel.returncode} before the tunnel was up")
+    return tunnel
 
 
 @contextmanager
@@ -2313,7 +2310,7 @@ def main(argv: list[str] | None = None) -> int:
                 port_client=args.port_client,
                 port_server=args.port_server,
             )
-        except Exception as e:
+        except OSError as e:  # ssh missing, or exited early (ConnectionError)
             print(f"Failed to establish SSH tunnel: {e}", file=sys.stderr)
             raise
         print("SSH tunnel established successfully", file=sys.stderr)

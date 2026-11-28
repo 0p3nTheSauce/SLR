@@ -101,15 +101,19 @@ class Worker:
         worker process gets a proxy of it from the manager instead (see start)."""
         return self.__dict__ | {"stop_event": None}
 
-    def build_exception_info(self, e: Exception) -> str:
+    def build_exception_info(self, e: BaseException) -> str:
+        """How a failure is recorded (worker state, fail_runs): `Type: message`, plus the
+        traceback if `do_traceback`. The type keeps failures distinguishable when the message
+        alone isn't, e.g. a CUDA `OutOfMemoryError` vs another crash, or an exception with no
+        message at all."""
+        info = f"{type(e).__name__}: {e}"
         if self.do_traceback:
-            return f"{e!s}\n{traceback.format_exc()}"
-        else:
-            return str(e)
+            info += "\n" + "".join(traceback.format_exception(e))
+        return info
 
     def _fail(self, exc: Exception, label: str, clear_pid: bool = True) -> None:
         """Shared failure-path state update for train/sweep/test except blocks."""
-        self.server_logger.info(f"{label}: {exc}")
+        self.server_logger.info(f"{label}: {type(exc).__name__}: {exc}")
         self.state['exception'] = self.build_exception_info(exc)
         if clear_pid:
             self.state['working_pid'] = None
@@ -287,7 +291,7 @@ class Worker:
 
         try:
             self._run_sweep_trial()
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001 -- trial boundary; wandb would swallow it anyway
             if _is_wandb_injected_stop(e):
                 self.server_logger.info(
                     f"Sweep trial {self.state['current_run_id']} was stopped early by wandb (e.g. hyperband "
@@ -368,9 +372,9 @@ class Worker:
             self.state['exception'] = "KeyboardInterrupt"
             self.state['working_pid'] = None
             raise
-        except Exception as e:
+        except Exception as e:  # job boundary: record any crash as a failed run, then re-raise
             self._fail(e, "Training run failed due to an error")
-            self.que.stash_failed_run(str(e))
+            self.que.stash_failed_run(self.build_exception_info(e))
             raise
         finally:
             self.cleanup()
@@ -409,7 +413,7 @@ class Worker:
             # itself); failures inside it are handled by _sweep_train and re-raised below.
             self._fail(e, "Sweep trial failed due to an error")
             if self.que.len_loc(CUR_RUN) == 1:
-                self.que.stash_failed_run(str(e))
+                self.que.stash_failed_run(self.build_exception_info(e))
             raise
         finally:
             self.cleanup()
@@ -430,10 +434,9 @@ class Worker:
             self.server_logger.info("Worker killed by user")
             self.state['exception'] = "KeyboardInterrupt"
             raise
-        except Exception as e:
-            err_str = self.build_exception_info(e)
+        except Exception as e:  # job boundary, as in train()
             self._fail(e, "Testing run failed due to an error")
-            self.que.stash_failed_run(err_str)
+            self.que.stash_failed_run(self.build_exception_info(e))
             raise
         finally:
             self.cleanup()

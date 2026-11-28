@@ -592,7 +592,7 @@ def full_test(
     if data is None:
         try:
             data = load_test_sizes(save_path.parent)
-        except Exception:
+        except (OSError, ValueError):  # missing/unreadable file, or invalid JSON/DataInfo
             print(
                 f"Full test failed to automatically load data info from: {save_path.parent / DATA_FNAME}"
             )

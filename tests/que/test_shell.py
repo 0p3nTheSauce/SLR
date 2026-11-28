@@ -509,3 +509,44 @@ class TestMain:
         assert '"acc": 0.9' in capsys.readouterr().out
         assert connected == [{"port": 50001, "max_retries": 5, "retry_delay": 2}]
         assert shell_module.main(["display", "to_run", "7"]) == 1
+
+
+class TestSshTunnelMaker:
+    """The tunnel is a background `ssh -N`; one that has already exited after the start-up wait
+    (bad host, auth failure) is reported instead of being returned as if it were up."""
+
+    @pytest.fixture(autouse=True)
+    def _no_wait(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(shell_module.time, "sleep", lambda s: None)
+
+    def _popen(
+        self, monkeypatch: pytest.MonkeyPatch, cmd: list[str], wait: bool = False
+    ) -> list[list[str]]:
+        """Run `cmd` in place of ssh (waiting for it to exit if `wait`); returns the ssh commands."""
+        real_popen = shell_module.subprocess.Popen
+        calls: list[list[str]] = []
+
+        def fake_popen(ssh_cmd: list[str], *args: Any, **kwargs: Any) -> Any:
+            calls.append(ssh_cmd)
+            proc = real_popen(cmd)
+            if wait:
+                proc.wait()
+            return proc
+
+        monkeypatch.setattr(shell_module.subprocess, "Popen", fake_popen)
+        return calls
+
+    def test_exited_ssh_raises_connection_error(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self._popen(monkeypatch, [sys.executable, "-c", "raise SystemExit(255)"], wait=True)
+        with pytest.raises(ConnectionError, match="code 255"):
+            shell_module.ssh_tunnel_maker("host")
+
+    def test_running_ssh_is_returned(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        calls = self._popen(monkeypatch, [sys.executable, "-c", "import time; time.sleep(30)"])
+        tunnel = shell_module.ssh_tunnel_maker("host", ssh_user="u")
+        try:
+            assert tunnel.poll() is None
+            assert calls[0][0] == "ssh" and calls[0][-1] == "u@host"
+        finally:
+            tunnel.kill()
+            tunnel.wait()

@@ -32,11 +32,6 @@ Daemon:
 
 Worker:
 - if GPU is busy on startup, gets stuck, needs server process to be restarted
-- broader: train/sweep/test's outer `except Exception` blocks (worker.py's _fail path)
-    still blindly stash/report every non-QueException the same way -- e.g. no distinction
-    between a real crash and GPU OOM. Need to distinguish exception types explicitly instead
-    of blanket `except Exception` + str(e) throughout worker.py/training.py. See also
-    src/TODO.md's repo-wide blind-except audit item.
 
 Server:
 - the manager's authkey is still the hardcoded b"abracadabra" (server.py's --authkey default and

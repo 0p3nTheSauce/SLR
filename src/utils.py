@@ -60,7 +60,7 @@ class gpu_manager:
             raise ValueError(f"Unexpected nvidia-smi output: '{output}'")
         try:
             used, total = map(float, parts)
-        except Exception as e:
+        except ValueError as e:
             raise ValueError(f"Failed to parse GPU memory usage: '{output}'") from e
 
         return used / 1024, total / 1024  # In GB

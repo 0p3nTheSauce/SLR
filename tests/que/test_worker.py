@@ -139,15 +139,23 @@ class TestSweepTrialOutcomes:
             harness.worker.sweep(SWEEP_INFO)
         assert isinstance(exc_info.value.__cause__, RuntimeError)
         assert harness.que.cur_run == []
-        assert harness.que.fail_runs == ["boom"]
-        assert harness.state["exception"] == "boom"
+        assert harness.que.fail_runs == ["RuntimeError: boom"]
+        assert harness.state["exception"] == "RuntimeError: boom"
+
+    def test_message_less_crash_is_recorded_by_type(self, harness: SweepHarness) -> None:
+        """Only a bare `Exception()` is taken for a wandb stop; any other message-less error is a
+        crash, recorded by its type since str(e) is empty."""
+        harness.set_train(lambda *a, **kw: raise_(KeyError()))
+        with pytest.raises(SweepTrialFailed):
+            harness.worker.sweep(SWEEP_INFO)
+        assert harness.que.fail_runs == ["KeyError: "]
 
     def test_create_sweep_run_crash_raises_without_stash(self, harness: SweepHarness) -> None:
         harness.set_create(lambda **kw: raise_(ValueError("bad config")))
         with pytest.raises(SweepTrialFailed):
             harness.worker.sweep(SWEEP_INFO)
         assert harness.que.fail_runs == []
-        assert harness.state["exception"] == "bad config"
+        assert harness.state["exception"] == "ValueError: bad config"
 
     def test_inject_crash_raises_without_stash(self, monkeypatch: pytest.MonkeyPatch) -> None:
         harness = SweepHarness(monkeypatch, FakeQue(add_error=QueBusy()))
@@ -180,3 +188,12 @@ class TestSweepTrialOutcomes:
         harness.worker.sweep(SWEEP_INFO)
         assert harness.que.cur_run == []
         assert harness.state["exception"] is None
+
+
+def test_exception_info_includes_the_traceback_outside_the_except_block(harness: SweepHarness) -> None:
+    with pytest.raises(RuntimeError) as exc_info:
+        raise_(RuntimeError("boom"))
+    harness.worker.do_traceback = True
+    info = harness.worker.build_exception_info(exc_info.value)
+    assert info.startswith("RuntimeError: boom\nTraceback (most recent call last):")
+    assert "raise_" in info

@@ -31,12 +31,6 @@ Misc TODOs:
   `runs/asl300_cutoff_9_1_indexed/{S3D,Resnet3D_18,Resnet2D_1D_18}/exp000`) only have a full
   resume checkpoint, which the runs cleaner deliberately skips. Converting each to a `best.pth`
   (its `model_state_dict`) would save ~2/3 of their size and make them loadable like the rest.
-- Repo-wide: audit blind `except Exception` blocks (training.py, que/worker.py, etc.) and
-  replace with handling for specific exception types instead of blanket-catch + str(e).
-  Concrete motivating case documented in src/que/todo (Worker section): a bare, message-less
-  Exception from wandb's own hyperband/early-terminate thread-kill mechanism currently gets
-  either silently swallowed or reported indistinguishably from a real crash, depending on
-  which layer it surfaces at.
 - `CompRes` (src/run_types.py) doesn't record epochs trained or the epoch of the best val loss,
   so `results/sweeping/suggest_sweep.ipynb` can't show where hyperband/early stopping cut trials
   short from the Que alone (wandb's `Epoch` summary has it). It works around this by stashing

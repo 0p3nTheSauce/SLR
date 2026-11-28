@@ -627,12 +627,12 @@ def _print_summary(label: str, summary: dict):
 # Single-architecture entry point -- this is what gets subprocess-launched
 # by run_all_separately for a full sweep (fix #1).
 # --------------------------------------------------------------------------- #
-def _is_oom_error(e: Exception) -> bool:
+def _is_oom_error(e: RuntimeError) -> bool:
     """torch.cuda.OutOfMemoryError (newer torch) is a RuntimeError subclass;
     older torch just raises RuntimeError with 'out of memory' in the message."""
     if hasattr(torch.cuda, "OutOfMemoryError") and isinstance(e, torch.cuda.OutOfMemoryError):
         return True
-    return isinstance(e, RuntimeError) and "out of memory" in str(e).lower()
+    return "out of memory" in str(e).lower()
 
 
 def single_benchmark(
@@ -671,7 +671,7 @@ def single_benchmark(
                 iterations=iterations, full_step=full_step, trials=trials,
                 profile_iterations=profile_iterations,
             )
-        except Exception as e:
+        except RuntimeError as e:  # an OOM is a RuntimeError; anything else is re-raised below
             torch.cuda.empty_cache()
             gc.collect()
             if _is_oom_error(e):
@@ -715,7 +715,7 @@ def single_benchmark(
                 iterations=iterations, trials=trials,
                 profile_iterations=profile_iterations,
             )
-        except Exception as e:
+        except RuntimeError as e:  # an OOM is a RuntimeError; anything else is re-raised below
             torch.cuda.empty_cache()
             gc.collect()
             if _is_oom_error(e):

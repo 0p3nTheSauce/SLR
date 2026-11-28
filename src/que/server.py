@@ -162,7 +162,7 @@ class ServerContext:
                 self.save_state()
 
             self.server_logger.info("Graceful shutdown complete")
-        except Exception:
+        except Exception:  # shutdown must still reach sys.exit below
             self.server_logger.exception(
                 "Error during shutdown",
             )
@@ -336,7 +336,7 @@ class ServerContext:
             self.server_logger.info(f"Loaded state from: {in_path}")
             if Path(in_path) != Path(self.state_path):
                 self.save_state()
-        except Exception as e:
+        except (OSError, ValueError) as e:  # unreadable file, or invalid JSON/ServerState
             self.server_logger.warning(
                 f"Ran into an error when loading state: {e}\nloading abandoned",
                 exc_info=True,
