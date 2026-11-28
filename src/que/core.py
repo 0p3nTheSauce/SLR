@@ -74,16 +74,11 @@ SERVER_LOG_PATH = LOG_DIR / "Server.log"
 
 ARCHIVE_DIR = STATE_DIR / "old_ques"
 
-WR_PATH = QUE_DIR / "worker.py"
-WR_MODULE_PATH = f"{QUE_DIR.name}.worker"
-SERVER_MODULE_PATH = f"{QUE_DIR.name}.server"
-
 TO_RUN = "to_run"
 CUR_RUN = "cur_run"
 OLD_RUNS = "old_runs"
 FAIL_RUNS = "fail_runs"
 QUE_LOCATIONS = [TO_RUN, CUR_RUN, OLD_RUNS, FAIL_RUNS]
-PROCESS_NAMES = [SERVER_NAME, DAEMON_NAME, WORKER_NAME]
 SYNONYMS = {
     "new": "to_run",
     "tr": "to_run",
@@ -101,36 +96,6 @@ ProcessNames: TypeAlias = Literal["Server", "Daemon", "Worker"]
 
 GenExp: TypeAlias = ExpInfo | FailedExp | CompExpInfo
 ExpQue: TypeAlias = list[ExpInfo] | list[FailedExp] | list[CompExpInfo]
-
-
-class AllRuns(BaseModel):
-    old_runs: list[CompExpInfo]
-    cur_run: list[ExpInfo]
-    to_run: list[ExpInfo]
-    fail_runs: list[FailedExp]
-
-
-class PositionInfo(BaseModel):
-    location: QueLocation
-    index: int
-
-
-class RangePosition(PositionInfo):
-    index2: int
-
-
-class SortInfo(BaseModel):
-    key_set: list[str]
-    reverse: bool
-
-
-NO_SORT = SortInfo(key_set=[], reverse=False)
-
-# Specification for filtering results
-
-
-class Specification(BaseModel):
-    training: dict[str, int]
 
 
 # ---------------------------------------------------------------------------

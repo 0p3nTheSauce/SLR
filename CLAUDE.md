@@ -53,8 +53,11 @@ cares a lot about code quality — not just "does it run." Hold new/edited code 
   isort misclassifies `src.` imports):
   - `~/miniconda3/envs/wlasl/bin/ruff check <files>`
   - `~/miniconda3/envs/wlasl/bin/pyright --pythonpath ~/miniconda3/envs/wlasl/bin/python <files>`
-    — pyright is the checker behind VS Code's Pylance; there's no pyright config, so it runs in
-    its default mode.
+    — pyright is the checker behind VS Code's Pylance. It runs in its default mode; the
+    `[tool.ruff]`/`[tool.pyright]` sections of `pyproject.toml` only exclude the vendored
+    `src/models/mvit/`, so with no `<files>` both check the whole repo and should report nothing.
+    Notebooks can't be checked directly: export their code cells to a `.py` in a scratch dir and
+    run pyright on that.
 
   Both are pip-installed into the `wlasl` env (`pip install ruff pyright`; neither is in
   `wlasl_gpu.yml`) and aren't on the PATH outside it. Both are installed on both machines.
@@ -142,8 +145,6 @@ gloss called `empty`, split/set naming, what preprocessing changed) and
 - `utils.py` — Grab-bag of shared utilities: GPU memory manager, video-frame loading, the runs-dir
   cleaner (`python -m src.utils`, dry run unless `--delete`), misc.
 - `visualise.py` — shared plotting helpers; see [below](#plotting-srcvisualisepy).
-- `debug.py` — Ad-hoc manual debug scripts (as is `que/debug.py`); not a formal test suite — see
-  [Testing](#testing) for the real one.
 
 ### `src/` subdirectories
 
@@ -180,6 +181,8 @@ gloss called `empty`, split/set naming, what preprocessing changed) and
     per-venue table helpers (`venue_runs`/`venue_latex`, used by each venue's `benchmark.ipynb`)
     are in `benchmark/helpers.py`.
   - `stats` — dataset-stat notebooks.
+  - `bottom_worst_splits` — builds the `asl100_bottom` (fewest instances) and `asl100_worst`
+    (lowest F1) splits and compares models trained on them with the standard asl100.
   - `augmentation_demos` — illustrative notebooks, one per augmentation type.
   - `chained_vs_direct` — validation accuracy per epoch of MViTv2-S trained directly from K400
     vs chained from the previous split (asl300, asl1000), for the thesis's transfer ablation.

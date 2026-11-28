@@ -920,12 +920,6 @@ class QueShell(cmdLib.Cmd):
 
     # - indirect indexing
 
-    def _unpack_keys(self, run: GenExp, key_set: list[str]) -> Any:
-        unpack = run.model_dump()
-        for k in key_set:
-            unpack = unpack[k]
-        return unpack
-
     def _print_list(
         self,
         location: QueLocation,

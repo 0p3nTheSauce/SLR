@@ -13,7 +13,6 @@ from types import ModuleType
 from typing import Literal, get_args
 
 import cv2
-import matplotlib.pyplot as plt
 import numpy as np
 import torch
 
@@ -210,35 +209,6 @@ class wandb_manager:
 
         return runs
 
-    @classmethod
-    def run_present(cls, run_id: str, runs: list) -> bool:
-        return any(run.id == run_id for run in runs)
-
-    @classmethod
-    def validate_runId(cls, run_id: str, entity: str, project: str) -> bool:
-        return cls.run_present(run_id, cls.list_runs(entity, project))
-
-    @classmethod
-    def open_wandb(
-        cls,
-        entity: str,
-        project: str,
-        run_id: str | None,
-    ) -> None:
-        """Open wandb page in default browser.
-        Args:
-                                        entity (str): wandb entity
-                                        project (str): wandb project
-                                        run_id (Optional[str]): wandb run id. If None, opens project page.
-        """
-
-        if run_id is None:
-            url = f"https://wandb.ai/{entity}/{project}/"
-        else:
-            url = f"https://wandb.ai/{entity}/{project}/runs/{run_id}"
-        subprocess.run(["xdg-open", url], check=False)
-
-
 ################# Loading #####################
 def load_module_from_path(path: Path, module_prefix: str = "_module") -> ModuleType:
     """Load an arbitrary .py file by path as a standalone module.
@@ -347,40 +317,7 @@ def decoded_frame_count(video_path: str | Path) -> int:
     return count
 
 
-################## Saving #####################
-
-
-def save_video(frames, path, fps=30):
-    """Arguments:
-    frames : numpy tensor (T H W C) BGR (cv format)
-    path : output path (string)
-    fps : int"""
-
-    if len(frames.shape) != 4:
-        raise ValueError(f"Expected 4D tensor (T,H,W,C), got shape {frames.shape}")
-
-    # Ensure frames are uint8
-    if frames.dtype != np.uint8:
-        if frames.max() <= 1.0:
-            frames = (frames * 255).astype(np.uint8)
-        else:
-            frames = frames.astype(np.uint8)
-
-    fourcc = cv2.VideoWriter_fourcc(*"mp4v")  # type: ignore
-    width = frames.shape[2]
-    height = frames.shape[1]
-    out = cv2.VideoWriter(path, fourcc, fps, (width, height))
-    if not out.isOpened():
-        raise RuntimeError(f"Could not open video writer for {path}")
-
-    for frame in frames:
-        out.write(frame)
-    out.release()
-
-
-################## Displaying  #####################
-
-################  CV based ####################
+################## Displaying #####################
 
 
 def watch_video(frames=None, path="", wait=33, title="Video"):
@@ -420,108 +357,6 @@ def watch_video(frames=None, path="", wait=33, title="Video"):
     cv2.destroyAllWindows()
 
 
-def show_bbox(frames, bbox):
-    # frames has shape (num_frames, channels, height, width)
-    # bbox is a list of [x1, y1, x2, y2]
-    x1, y1, x2, y2 = bbox
-    print("Bounding box coordinates:", bbox)
-    for i in range(frames.shape[0]):
-        frame = (
-            frames[i].permute(1, 2, 0).cpu().numpy()
-        )  # Change to (height, width, channels)
-        cv2.rectangle(
-            frame, (x1, y1), (x2, y2), (255, 0, 0), 2
-        )  # Draw the bounding box
-        cv2.imshow("Frame with Bounding Box", frame)
-        cv2.waitKey(0)  # Display each frame for 100 ms
-    cv2.destroyAllWindows()
-
-
-def cv_display(frames: np.ndarray, output: str | Path | None = None):
-    for i, frame in enumerate(frames):
-        cv2.imshow("Cropped Frames", frame)  # Display the first frame
-        cv2.waitKey(100)  # Wait for a key press to close the window
-        if output is not None:
-            cv2.imwrite(f"{output}/frame_{i:04d}.jpg", frame)
-    cv2.destroyAllWindows()
-
-
-def cv_save(frames: np.ndarray, output: str | Path):
-    Path(output).mkdir(parents=True, exist_ok=True)
-    for i, img in enumerate(frames):
-        cv2.imwrite(f"{output}/frame_{i:04d}.jpg", img)  # Save each frame as an image
-    print(f"Cropped frames saved to {output}.")
-
-    ################# Plot based #########################
-
-
-################## MATPLOT based ###################
-
-def plt_display(
-    frames: torch.Tensor,
-    num: int,
-    size: tuple[float, float] = (5.0, 5.0),
-    adapt: bool = False,
-    output_dir: str | Path | None = None,
-    file_suffix: str = ".png",
-    dpi : float | None = None,
-    interpolation: str = 'antialiased'
-):
-    """
-    Visualise a subset of frames using matplotlib.
-
-    Args:
-        frames (torch.Tensor): 4D tensor of shape (T, C, H, W). Channels expected in RGB order.
-        num (int): Number of frames to display (evenly sampled). Must be >= 1.
-        size (tuple, optional): Figure size (width, height) in inches. Defaults to (5, 5).
-        adapt (bool, optional): If True, scale `size` based on frame resolution. Defaults to False.
-        output (str | Path | None, optional): If provided, directory to save each plotted frame as 'frame{i}.file_suffix'.
-
-    Returns:
-        None
-
-    Raises:
-        ValueError: If num < 1 or frames has incompatible shape.
-    """
-    if output_dir:
-        output = Path(output_dir)
-        output.mkdir(parents=True, exist_ok=True)
-    else:
-        output = None
-
-    if adapt:
-        factor = 5 / 256
-        w, h = frames.shape[2], frames.shape[3]
-        size = (w * factor, h * factor)
-
-    if num < 1:
-        raise ValueError("num must be >= 1")
-
-    num_frames = len(frames)
-    if num_frames <= num:
-        step = 1
-    else:
-        step = num_frames // num
-
-    for i, frame in enumerate(frames[::step]):
-        # Permute from (C, H, W) to (H, W, C)
-        np_frame = frame.permute(1, 2, 0).cpu().numpy()
-
-        # Normalize to [0, 1] range
-        np_frame = (np_frame - np_frame.min()) / (np_frame.max() - np_frame.min())
-
-        plt.figure(figsize=size,dpi=dpi,)
-        plt.imshow(np_frame, interpolation=interpolation)
-        plt.axis("off")
-        if output:
-            plt.savefig(
-                (output / f"frame{i}").with_suffix(file_suffix),
-                bbox_inches="tight",
-                pad_inches=0,
-            )
-        plt.show()
-
-
 ################### Conversions #####################
 
 
@@ -535,13 +370,6 @@ def torch_to_cv(frames: torch.Tensor) -> np.ndarray:
     return np_frames_col
 
 
-def torch_to_mediapipe(frames: torch.Tensor) -> np.ndarray:
-    """convert 4D torch.uint8 (T C H W) to mediapipe format"""
-    frames = frames.permute(0, 2, 3, 1)  # convert to (T H W C)
-    np_array = frames.numpy()
-    return np_array
-
-
 def cv_to_torch(frames):
     """convert 4D opencvformat to torch Tensor (T C H W)"""
     frames_rgb = np.asarray(
@@ -550,49 +378,6 @@ def cv_to_torch(frames):
     torch_frames = torch.from_numpy(frames_rgb)
     torch_frames = torch_frames.permute(0, 3, 1, 2)
     return torch_frames
-
-
-####################     Plotting utilities  ####################
-
-
-def plot_from_lists(
-    train_loss,
-    val_loss=None,
-    title="Training Loss Curve",
-    xlabel="Epochs",
-    ylabel="Loss",
-    save_path=None,
-    show=True,
-):
-    # Extract the three components from training loss
-    # wall_times = [point[0] for point in train_loss]
-    # steps = [point[1] for point in train_loss]
-    # values = [point[2] for point in train_loss]
-    steps = list(range(len(train_loss)))
-    plt.figure(figsize=(10, 6))
-
-    # Plot training loss
-    plt.plot(steps, train_loss, color="orange", linewidth=2, label="Training Loss")
-
-    # Plot validation loss if provided
-    if val_loss:
-        # val_steps = [point[1] for point in val_loss]
-        # val_values = [point[2] for point in val_loss]
-
-        plt.plot(steps, val_loss, color="blue", linewidth=2, label="Validation Loss")
-
-    plt.xlabel(xlabel)
-    plt.ylabel(ylabel)
-    plt.title(title)
-    plt.grid(True, alpha=0.3)
-    plt.legend()
-
-    if save_path:
-        plt.savefig(save_path, dpi=300, bbox_inches="tight")
-        print(f"Plot saved to: {save_path}")
-
-    if show:
-        plt.show()
 
 
 ##################### Misc ###################################

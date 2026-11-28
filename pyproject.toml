@@ -15,3 +15,15 @@ testpaths = ["tests"]
 markers = [
     "requires_weights: needs real pretrained checkpoint files on disk (auto-skipped if absent)",
 ]
+
+# src/models/mvit/ vendors a trimmed copy of slowfast (see README's Licence section), kept as
+# upstream wrote it, so the linters skip it. force-exclude applies that to files passed
+# explicitly too, as editors do.
+[tool.ruff]
+extend-exclude = ["src/models/mvit"]
+force-exclude = true
+
+# src/media is gitignored scratch.
+[tool.pyright]
+exclude = ["**/node_modules", "**/__pycache__", "**/.*", "src/models/mvit", "src/media"]
+ignore = ["src/models/mvit"]

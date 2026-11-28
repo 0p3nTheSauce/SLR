@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
 from pathlib import Path
 from typing import (
     Annotated,
@@ -531,11 +530,6 @@ class ShuffRes(BaseRes):
     shannon_entropy: float
 
 
-class ClassReport(BaseModel):
-    cls_report: dict[str, dict[str, float]]
-    all_targets: list[int]
-    all_preds: list[int]
-
 class CompRes(BaseModel):
     check_name: str
     best_val_acc: float
@@ -543,24 +537,6 @@ class CompRes(BaseModel):
     test: BaseRes
     val: BaseRes
     # test_shuff: ShuffRes
-
-class VerboseRes(BaseModel):
-    check_name: str
-    best_val_acc: float
-    best_val_loss: float
-    test: BaseRes
-    val: BaseRes
-    test_shuff: ShuffRes
-
-
-
-class SumRes(BaseModel):
-    check_name: str
-    best_val_acc: float
-    best_val_loss: float
-    test: BaseRes
-    val: BaseRes
-    test_shuff: BaseRes
 
 
 # Runs
@@ -592,21 +568,6 @@ class ExpInfo(RunInfo):
 
 
 class CompExpInfo(ExpInfo):
-    results: CompRes
-
-
-
-GenInfo: TypeAlias = dict[str, Any]
-
-
-class ResSet(BaseModel):
-    spec: GenInfo
-    results: list[RunRes]
-
-
-class RunRes(BaseModel):
-    admin: AdminInfo
-    wandb: WandbInfo
     results: CompRes
 
 
@@ -653,61 +614,6 @@ def _pop(d : dict, keys: list[Any], default=None) -> Any:
 
     return parent.pop(keys[-1], default)
         
-
-class CleverDict(dict):
-    
-    def __init__(self, dict: dict[Any, Any]):
-        self.dict = dict
-
-    def __getitem__(self, keys: Iterable[Any]) -> Any:
-        #NOTE: not a deepcopy, so exposes internal references
-        d = self.dict.copy()
-        for key in keys:
-            d = d[key]
-        return d
-
-    def __setitem__(self, keys: list[Any], val: Any):
-        self.dict = self._set_inplace(self.dict, keys[0], keys[1:], val)
-
-    def _set_inplace(
-        self, d: dict[Any, Any], k: Any, ks: list[Any], val: Any
-    ) -> dict[Any, Any]:
-        if hasattr(d, "__setitem__"):
-            if len(ks) == 0:
-                d[k] = val
-            else:
-                next_key = ks.pop(0)
-                old_val = d.get(k, {})
-                d[k] = self._set_inplace(old_val, next_key, ks, val)
-        else:
-            if len(ks) == 0:
-                d = {k: val}
-            else:
-                next_key = ks.pop(0)
-                d = {k: self._set_inplace({}, next_key, ks, val)}
-        return d
-
-    def pop(self, keys: Iterable[Any], default=None) -> Any:
-        return _pop(self.dict, list(keys), default)
-
-    def to_dict(self) -> dict[Any, Any]:
-        return self.dict.copy()
-
-    def __str__(self) -> str:
-        return str(self.dict)
-
-    def __delitem__(self, keys: Iterable[Any]):
-        return self.pop(keys)
-
-    def __iter__(self):
-        yield from self._iter_leaves(self.dict, [])
-
-    def _iter_leaves(self, d: Any, path: list[Any]):
-        if isinstance(d, dict):
-            for key, val in d.items():
-                yield from self._iter_leaves(val, path + [key])
-        else:
-            yield path, d
 
 # not ignoring extra keys overrides: Claudes baby
 

@@ -1,24 +1,30 @@
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import partial
-from typing import Any, Callable, Optional
-from enum import Enum
+from typing import Any
+
 import torch
 import torch.fx
-import torch.nn as nn
-from typing import Union, TypeVar
-from torchvision.transforms import InterpolationMode
-from torch import Tensor
-import torchvision.transforms.functional as F
+from torch import nn
+
 # from ...ops import MLP, StochasticDepth
 # from ...transforms._presets import VideoClassification
 # from ...utils import _log_api_usage_once
 # from .._api import register_model, Weights, WeightsEnum
 # from .._meta import _KINETICS400_CATEGORIES
 # from .._utils import _ovewrite_named_param, handle_legacy_interface
+from .pyvision_helper import (
+    _KINETICS400_CATEGORIES,
+    MLP,
+    StochasticDepth,
+    VideoClassification,
+    Weights,
+    WeightsEnum,
+    _ovewrite_named_param,
+)
 
-from .pyvision_helper import MLP, StochasticDepth, WeightsEnum, Weights, _KINETICS400_CATEGORIES, VideoClassification, _ovewrite_named_param
+
 @dataclass
 class MSBlockConfig:
     num_heads: int
@@ -60,8 +66,8 @@ class Pool(nn.Module):
     def __init__(
         self,
         pool: nn.Module,
-        norm: Optional[nn.Module],
-        activation: Optional[nn.Module] = None,
+        norm: nn.Module | None,
+        activation: nn.Module | None = None,
         norm_before_pool: bool = False,
     ) -> None:
         super().__init__()
@@ -219,7 +225,7 @@ class MultiscaleAttention(nn.Module):
             layers.append(nn.Dropout(dropout, inplace=True))
         self.project = nn.Sequential(*layers)
 
-        self.pool_q: Optional[nn.Module] = None
+        self.pool_q: nn.Module | None = None
         if _prod(kernel_q) > 1 or _prod(stride_q) > 1:
             padding_q = [int(q // 2) for q in kernel_q]
             self.pool_q = Pool(
@@ -235,8 +241,8 @@ class MultiscaleAttention(nn.Module):
                 norm_layer(self.head_dim),
             )
 
-        self.pool_k: Optional[nn.Module] = None
-        self.pool_v: Optional[nn.Module] = None
+        self.pool_k: nn.Module | None = None
+        self.pool_v: nn.Module | None = None
         if _prod(kernel_kv) > 1 or _prod(stride_kv) > 1:
             padding_kv = [int(kv // 2) for kv in kernel_kv]
             self.pool_k = Pool(
@@ -264,9 +270,9 @@ class MultiscaleAttention(nn.Module):
                 norm_layer(self.head_dim),
             )
 
-        self.rel_pos_h: Optional[nn.Parameter] = None
-        self.rel_pos_w: Optional[nn.Parameter] = None
-        self.rel_pos_t: Optional[nn.Parameter] = None
+        self.rel_pos_h: nn.Parameter | None = None
+        self.rel_pos_w: nn.Parameter | None = None
+        self.rel_pos_t: nn.Parameter | None = None
         if rel_pos_embed:
             size = max(input_size[1:])
             q_size = size // stride_q[1] if len(stride_q) > 0 else size
@@ -281,7 +287,7 @@ class MultiscaleAttention(nn.Module):
             nn.init.trunc_normal_(self.rel_pos_t, std=0.02)
 
     def forward(self, x: torch.Tensor, thw: tuple[int, int, int]) -> tuple[torch.Tensor, tuple[int, int, int]]:
-        B, N, C = x.shape
+        B, N, _ = x.shape
         q, k, v = self.qkv(x).reshape(B, N, 3, self.num_heads, self.head_dim).transpose(1, 3).unbind(dim=2)
 
         if self.pool_k is not None:
@@ -331,7 +337,7 @@ class MultiscaleBlock(nn.Module):
         super().__init__()
         self.proj_after_attn = proj_after_attn
 
-        self.pool_skip: Optional[nn.Module] = None
+        self.pool_skip: nn.Module | None = None
         if _prod(cnf.stride_q) > 1:
             kernel_skip = [s + 1 if s > 1 else s for s in cnf.stride_q]
             padding_skip = [int(k // 2) for k in kernel_skip]
@@ -370,7 +376,7 @@ class MultiscaleBlock(nn.Module):
 
         self.stochastic_depth = StochasticDepth(stochastic_depth_prob, "row")
 
-        self.project: Optional[nn.Module] = None
+        self.project: nn.Module | None = None
         if cnf.input_channels != cnf.output_channels:
             self.project = nn.Linear(cnf.input_channels, cnf.output_channels)
 
@@ -394,9 +400,9 @@ class PositionalEncoding(nn.Module):
         self.temporal_size = temporal_size
 
         self.class_token = nn.Parameter(torch.zeros(embed_size))
-        self.spatial_pos: Optional[nn.Parameter] = None
-        self.temporal_pos: Optional[nn.Parameter] = None
-        self.class_pos: Optional[nn.Parameter] = None
+        self.spatial_pos: nn.Parameter | None = None
+        self.temporal_pos: nn.Parameter | None = None
+        self.class_pos: nn.Parameter | None = None
         if not rel_pos_embed:
             self.spatial_pos = nn.Parameter(torch.zeros(self.spatial_size[0] * self.spatial_size[1], embed_size))
             self.temporal_pos = nn.Parameter(torch.zeros(self.temporal_size, embed_size))
@@ -430,8 +436,8 @@ class MViT(nn.Module):
         attention_dropout: float = 0.0,
         stochastic_depth_prob: float = 0.0,
         num_classes: int = 400,
-        block: Optional[Callable[..., nn.Module]] = None,
-        norm_layer: Optional[Callable[..., nn.Module]] = None,
+        block: Callable[..., nn.Module] | None = None,
+        norm_layer: Callable[..., nn.Module] | None = None,
         patch_embed_kernel: tuple[int, int, int] = (3, 7, 7),
         patch_embed_stride: tuple[int, int, int] = (2, 4, 4),
         patch_embed_padding: tuple[int, int, int] = (1, 3, 3),
@@ -565,7 +571,7 @@ class MViT(nn.Module):
 def _mvit(
     block_setting: list[MSBlockConfig],
     stochastic_depth_prob: float,
-    weights: Optional[WeightsEnum],
+    weights: WeightsEnum | None,
     progress: bool,
     **kwargs: Any,
 ) -> MViT:
@@ -663,7 +669,7 @@ class MViT_V2_S_Weights(WeightsEnum):
 
 # @register_model()
 # @handle_legacy_interface(weights=("pretrained", MViT_V1_B_Weights.KINETICS400_V1))
-def mvit_v1_b(*, weights: Optional[MViT_V1_B_Weights] = None, progress: bool = True, **kwargs: Any) -> MViT:
+def mvit_v1_b(*, weights: MViT_V1_B_Weights | None = None, progress: bool = True, **kwargs: Any) -> MViT:
     """
     Constructs a base MViTV1 architecture from
     `Multiscale Vision Transformers <https://arxiv.org/abs/2104.11227>`__.
@@ -761,7 +767,7 @@ def mvit_v1_b(*, weights: Optional[MViT_V1_B_Weights] = None, progress: bool = T
 
 # @register_model()
 # @handle_legacy_interface(weights=("pretrained", MViT_V2_S_Weights.KINETICS400_V1))
-def mvit_v2_s(*, weights: Optional[MViT_V2_S_Weights] = None, progress: bool = True, **kwargs: Any) -> MViT:
+def mvit_v2_s(*, weights: MViT_V2_S_Weights | None = None, progress: bool = True, **kwargs: Any) -> MViT:
     """Constructs a small MViTV2 architecture from
     `Multiscale Vision Transformers <https://arxiv.org/abs/2104.11227>`__ and
     `MViTv2: Improved Multiscale Vision Transformers for Classification

@@ -20,12 +20,10 @@ Naming convention:
 import json
 import logging
 from collections import defaultdict
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from pathlib import Path
 from typing import (
 	Any,
-	Literal,
-	TypeAlias,
 	TypedDict,
 )
 
@@ -40,52 +38,13 @@ from src.video_dataset import get_labels_path, get_wlasl_info, load_data_from_js
 
 stats_logger = logging.getLogger(__name__)
 
-INSTANCE_KEYS: TypeAlias = Literal[
-	"bbox",
-	"frame_end",
-	"frame_start",
-	"instance_id",
-	"signer_id",
-	"source",
-	"split",
-	"url",
-	"variation_id",
-	"video_id",
-	"label_num",
-	"label_name",
-]
-
-
 
 def sort_distribution(distribution: dict, key=lambda x: x[1]) -> dict:
 	return {k: v for k, v in sorted(distribution.items(), key=key)}
 
 
-def get_n(
-	distribution: dict, n: int, key=lambda x: x[1], start_index: int = 0, step: int = 1
-) -> dict:
-	return {
-		k: v
-		for k, v in sorted(distribution.items(), key=key)[
-			start_index : start_index + n : step
-		]
-	}
-
-
 class HistoGram(dict[Any, int]):
 	"""Represents a histogram with value : count"""
-
-
-
-def make_histogram(values: Iterable) -> HistoGram:
-	"""Add up counts of unique values"""
-	hist = HistoGram({})
-	for val in values:
-		if val in hist:
-			hist[val] += 1
-		else:
-			hist[val] = 1
-	return hist
 
 
 class instance_stats(TypedDict):

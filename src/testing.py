@@ -1,4 +1,3 @@
-import gc
 import json
 import re
 from argparse import ArgumentParser, Namespace
@@ -46,14 +45,6 @@ from src.video_dataset import (
 DATA_FNAME = "data_info.json"
 
 
-#################################### Utilities #################################
-def cleanup_memory():
-    """Cleanup GPU and CPU memory"""
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
-        torch.cuda.synchronize()
-    gc.collect()
-
 ##############################   Individual-run testing   ######################################
 
 
@@ -75,7 +66,8 @@ def test_model(model, test_loader):
 
     accuracy = accuracy_score(all_targets, all_preds)
     report = classification_report(
-        all_targets, all_preds, output_dict=True, zero_division=0
+        # sklearn leaves zero_division unannotated, so pyright infers `str` from its "warn" default
+        all_targets, all_preds, output_dict=True, zero_division=0  # pyright: ignore[reportArgumentType]
     )
 
     assert isinstance(report, dict), "Sklearn machine broke"
@@ -260,7 +252,8 @@ def test_topk_clsrep(
                 )
 
     cls_report = classification_report(
-        all_targets, all_preds, output_dict=True, zero_division=0
+        # sklearn leaves zero_division unannotated, so pyright infers `str` from its "warn" default
+        all_targets, all_preds, output_dict=True, zero_division=0  # pyright: ignore[reportArgumentType]
     )
     assert isinstance(cls_report, dict), "Sklearn machine broke"
 
@@ -333,21 +326,6 @@ def test_instance_topk(
                 )
             )
     return results
-
-
-def collect_results(res_p: Path):
-    with open(res_p, "r") as f:
-        res = json.load(f)
-    return res
-
-
-def load_info(dirp: Path, checkname: str):
-    resd = {}
-    fnames = list(dirp.glob(f"{checkname}_*.json"))
-    for fn in fnames:
-        with open(fn, "r") as f:
-            resd[fn.name.replace(".json", "")] = json.load(f)
-    return resd
 
 
 def get_last_sampler(conf_list: list[TemporalAugs]):

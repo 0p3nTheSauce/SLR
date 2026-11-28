@@ -1,10 +1,10 @@
-import torch.nn as nn
 import torch
+from torch import nn
 from torchvision.models.video.resnet import (
-    r3d_18,
-    r2plus1d_18,
-    R3D_18_Weights,
     R2Plus1D_18_Weights,
+    R3D_18_Weights,
+    r2plus1d_18,
+    r3d_18,
 )
 
 # for reference, the r3d18 wrapper class from pytorch essentially does the following:

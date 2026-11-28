@@ -1,8 +1,6 @@
 import logging
 import os
-import random
 import signal
-import string
 import time
 from logging import Logger
 from multiprocessing import Process
@@ -22,10 +20,6 @@ from src.que.core import (
 )
 from src.que.worker import Worker
 from src.run_types import StopEvent
-
-
-def generate_run_id(length: int = 8) -> str:
-    return "".join(random.choices(string.ascii_lowercase + string.digits, k=length))
 
 
 def sweep_to_hand_off(

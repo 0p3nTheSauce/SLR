@@ -1,12 +1,12 @@
-import torch.nn as nn
 import torch
+from torch import nn
 from torchvision.models.video import (
-    swin3d_t,
-    swin3d_s,
-    swin3d_b,
-    Swin3D_T_Weights,
-    Swin3D_S_Weights,
     Swin3D_B_Weights,
+    Swin3D_S_Weights,
+    Swin3D_T_Weights,
+    swin3d_b,
+    swin3d_s,
+    swin3d_t,
 )
 
 

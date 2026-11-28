@@ -1,12 +1,8 @@
-import gc
 import random
-import statistics
-import time
 from collections.abc import Callable, Sequence
 from functools import partial
 from typing import cast
 
-import numpy as np
 import torch
 import torch.nn.functional as F
 from torch import Tensor
@@ -31,93 +27,6 @@ from src.run_types import (
 )
 
 #   --- Bench marking ---
-
-
-def bench_mark_enhanced(
-	data,
-	transform: Callable,
-	iters: int = 100,
-	warmup: int = 10,
-	device: str | None = None,
-):
-	"""
-	Enhanced benchmarking with warmup, memory tracking, and statistics
-	"""
-	# Move data to specified device if provided
-	if device and hasattr(data, "to"):
-		data = data.to(device)
-
-	# Warmup runs (not timed)
-	print(f"Running {warmup} warmup iterations...")
-	for _ in range(warmup):
-		_ = transform(data)
-
-	# Clear cache and collect garbage
-	if torch.cuda.is_available():
-		torch.cuda.empty_cache()
-	gc.collect()
-
-	# Track memory if on GPU
-	memory_before = None
-	memory_after = None
-	if device and device.startswith("cuda") and torch.cuda.is_available():
-		torch.cuda.synchronize()
-		memory_before = torch.cuda.memory_allocated()
-
-	# Actual benchmark runs
-	times = []
-	for i in range(iters):
-		start = time.perf_counter()
-		result = transform(data)
-		end = time.perf_counter()
-		times.append(end - start)
-
-		# Clear result to prevent memory buildup
-		del result
-
-	# Memory tracking
-	if device and device.startswith("cuda") and torch.cuda.is_available():
-		torch.cuda.synchronize()
-		memory_after = torch.cuda.memory_allocated()
-
-	# Calculate statistics
-	total_time = sum(times)
-	avg_time = statistics.mean(times)
-	median_time = statistics.median(times)
-	std_time = statistics.stdev(times) if len(times) > 1 else 0
-	min_time = min(times)
-	max_time = max(times)
-
-	# Format results
-	result = f"""
-Benchmark Results:
-=================
-Transform: {transform}
-Data shape: {data.shape if hasattr(data, "shape") else "N/A"}
-Device: {device or "CPU"}
-Warmup iterations: {warmup}
-Benchmark iterations: {iters}
-
-Timing Statistics:
-  Total time: {total_time:.4f} seconds
-  Average time: {avg_time:.6f} seconds
-  Median time: {median_time:.6f} seconds
-  Std deviation: {std_time:.6f} seconds
-  Min time: {min_time:.6f} seconds
-  Max time: {max_time:.6f} seconds
-  
-Throughput: {iters / total_time:.2f} transforms/second"""
-
-	if memory_before is not None and memory_after is not None:
-		memory_used = memory_after - memory_before
-		result += f"""
-		
-Memory Usage:
-  Before: {memory_before / 1024**2:.2f} MB
-  After: {memory_after / 1024**2:.2f} MB
-  Used: {memory_used / 1024**2:.2f} MB"""
-
-	return result
 
 
 #   --- Frame sampling strategies ---
@@ -437,25 +346,6 @@ def _call_sampler(
 	return fn(frames, target_length)
 
 
-class PadFrames(Transform):
-	"""Given a video sequence of TxCxHxW, pad the temporal sequence to the desired frame length.
-	If the video is already longer than this number, it is returned as is.
-	Is not required for samplers, they already extend frames
-	"""
-
-	def __init__(self, num_frames: int):
-		super().__init__()
-		self.num_frames = num_frames
-
-	def _transform(self, inpt: Tensor, params: dict) -> Tensor:
-		t = inpt.shape[0]
-		pad_len = self.num_frames - t
-		# Repeat the last frame to pad
-		last_frame = inpt[-1:].expand(pad_len, *inpt.shape[1:])
-		return torch.cat([inpt, last_frame], dim=0)
-
-
-
 def get_sampler(sampler_config: SamplerConfig) -> Transform:
 	"""Wrapper to match configs to their corresponding transforms"""
 	match sampler_config.type:
@@ -684,43 +574,6 @@ def crop_to_person(frames: Tensor, item: Instance, size: int = 256) -> Tensor:
 	return v2.functional.resize(cropped, [size, size], antialias=True)
 
 
-def resize_by_diag(frames: Tensor, bbox: list[int], target_diag: int):
-	"""
-	Resize frame so person bounding box diagonal equals target_diagonal
-
-	In the WLASL paper, they first resize the frames so that
-	the person bounding box diagnol length is 256 pixels
-	this doesnt work for us
-	TODO: investigate this
-
-	Args:
-									frame: input video frame
-									bbox: (x1, y1, x2, y2) of person bounding box
-									target_diagonal: desired diagonal size in pixels
-	"""
-	x1, y1, x2, y2 = bbox
-
-	orig_width = x2 - x1
-	orig_height = y2 - y1
-
-	curr_diag = np.sqrt(orig_width**2 + orig_height**2)
-
-	scale_factor = target_diag / curr_diag
-
-	# resize the tensor
-	new_width = int(frames.shape[2] * scale_factor)
-	new_height = int(frames.shape[3] * scale_factor)
-
-	transform = v2.Resize((new_height, new_width))
-
-	return transform(frames)
-
-
-def _resize_by_diagonal(frames, item):
-	"""Resize the target diagonal to 256 before random cropping as per wlasl"""
-	return resize_by_diag(frames, item["bbox"], target_diag=256)
-
-
 def scale_and_pad(frames: Tensor, size: int) -> Tensor:
 	"""Scale the larger side to frame size, then pad boundaries. Assumes T C H W"""
 	_, _, H, W = frames.shape
@@ -818,11 +671,6 @@ def get_spatial_augs(config: SpatialAugs) -> v2.Transform:
         raise ValueError(f"Unknown spatial aug: {config.model_dump()}")    
     
 # --- Misc Named transforms and helper functions ---
-
-
-def _identity_transform(x):
-	"""Identity transform - returns input unchanged"""
-	return x
 
 
 def _normalize_to_float(x):

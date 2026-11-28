@@ -35,8 +35,6 @@ from src.results import load_json, stash_json
 from src.run_types import RAW_DIR, SPLIT_DIR
 from src.utils import cv_load
 
-TWIN_COLUMNS = ["has_twin", "twin_other_gloss", "twin_other_set", "twin_same_gloss_other_set"]
-
 
 def clip_md5(video_path: Path) -> str:
     """MD5 of a whole clip (clips are small, so it is read in one go)."""

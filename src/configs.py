@@ -2,7 +2,6 @@ import argparse
 import ast
 import configparser
 import json
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Literal
 
@@ -21,7 +20,6 @@ from src.run_types import (
     PROJECT_BASE,
     RUNS_PATH,
     SEED,
-    SRC_ROOT,
     ZFILL,
     AdminInfo,
     AugInfo,
@@ -30,40 +28,6 @@ from src.run_types import (
     WandbInfo,
     strict_validate,
 )
-
-
-def correct_paths(admin: dict) -> dict:
-    PATH_KEYS = {"save_path", "config_path", "weight_path"}
-    
-    corrected = dict(admin)
-    for key in PATH_KEYS:
-        if key not in admin or admin[key] is None:
-            continue
-        
-        path_str = admin[key].replace("/code/", "/src/")
-        path = Path(path_str)
-        
-        if path.is_absolute():
-            try:
-                path_str = str(path.relative_to(SRC_ROOT))
-            except ValueError:
-                pass  # absolute but not under SRC_ROOT, leave it
-        
-        corrected[key] = path_str
-    
-    return corrected
-
-def ask_nicely(
-    message: str, requirment: Callable | None = None, error: str | None = None
-) -> str:
-    """Ask user for input, with optional requirement and error message."""
-    while True:
-        ans = input(message)
-        if requirment is None or requirment(ans):
-            return ans
-        else:
-            print(error if error else "Invalid input, please try again.")
-
 
 ####################### Utility functions ##############################
 

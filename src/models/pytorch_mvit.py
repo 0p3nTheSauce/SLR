@@ -1,12 +1,12 @@
-from torchvision.models.video import (
-    mvit_v2_s,
-    mvit_v1_b,
-    MViT_V2_S_Weights,
-    MViT_V1_B_Weights,
-)
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
+from torch import nn
+from torchvision.models.video import (
+    MViT_V1_B_Weights,
+    MViT_V2_S_Weights,
+    mvit_v1_b,
+    mvit_v2_s,
+)
 
 
 def _unsqueeze(

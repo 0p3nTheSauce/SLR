@@ -1,6 +1,6 @@
-import torch.nn as nn
 import torch
-from torchvision.models.video.s3d import s3d,  S3D_Weights
+from torch import nn
+from torchvision.models.video.s3d import S3D_Weights, s3d
 
 #for reference from pytorch docs:
 # self.classifier = nn.Sequential(

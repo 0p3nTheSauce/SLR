@@ -2,7 +2,7 @@ import json
 from argparse import ArgumentParser
 from collections import Counter
 from pathlib import Path
-from typing import Any, Literal, TypeAlias, TypeGuard
+from typing import Literal, TypeAlias
 
 # NOTE: Running this script will mess up the environment you are using, becuase of this stupid YOLO thing
 # it will give a '3D conv not implemented yada yada' error message
@@ -134,15 +134,6 @@ class PreprocessLog(BaseModel):
     strictness: tuple[RemovePolicy, RemovePolicy]
     do_bboxes: bool
     sets: dict[str, SetLog]
-
-
-def is_processed_instance(obj: Any) -> TypeGuard[Instance]:
-    """Type guard to check if an object is a valid Instance dict/object."""
-    try:
-        Instance.model_validate(obj)
-        return True
-    except ValidationError:
-        return False
 
 
 def instance_to_processed(d: RawInstance, label_num: int, label_name: str) -> Instance:

@@ -1,10 +1,11 @@
 import torch
-import torch.nn as nn
+from torch import nn
+
 
 class AttentionClassifier(nn.Module):
     def __init__(self, in_features, out_features, drop_p, 
                  in_linear=1, n_attention=5):
-        super(AttentionClassifier, self).__init__()
+        super().__init__()
         
         self.in_features = in_features
         self.out_features = out_features

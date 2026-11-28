@@ -115,7 +115,7 @@ def to_df(
             df = df.rename(columns={old_name: new_name})
             df[new_name] = df[new_name].apply(lambda x: f"{x * 100:.2f}")
 
-    subdf = df[df["subset"] == split_name]
+    subdf = df.loc[df["subset"] == split_name]
 
     return subdf
 
@@ -226,7 +226,7 @@ def to_average_rows_df(
             df = df.rename(columns={old_name: new_name})
             df[new_name] = df[new_name].apply(lambda x: f"{x * 100:.2f}")
 
-    subdf = df[df["subset"] == split_name]
+    subdf = df.loc[df["subset"] == split_name]
 
     return subdf
 

@@ -1,8 +1,21 @@
-from .pyvision_mvit import mvit_v2_s, MSBlockConfig, _unsqueeze, PositionalEncoding, MultiscaleBlock, Sequence, partial, Pool, MultiscaleAttention, MLP, StochasticDepth
-import torch
-import torch.nn as nn
-from typing import Callable, Optional
 import math
+from collections.abc import Callable
+
+import torch
+from torch import nn
+
+from .pyvision_mvit import (
+    MLP,
+    MSBlockConfig,
+    MultiscaleAttention,
+    MultiscaleBlock,
+    Pool,
+    PositionalEncoding,
+    Sequence,
+    StochasticDepth,
+    _unsqueeze,
+    partial,
+)
 
 #Model level dissection 
 
@@ -520,7 +533,7 @@ class SimMultiScaleAttention(nn.Module):
             layers.append(nn.Dropout(dropout, inplace=True))    
         self.project = nn.Sequential(*layers)
         
-        self.pool_q: Optional[nn.Module] = None
+        self.pool_q: nn.Module | None = None
         if _product(kernel_q) > 1 or _product(stride_q) > 1:
             padding_q = [int(q // 2) for q in kernel_q]
             self.pool_q = Pool(
@@ -536,8 +549,8 @@ class SimMultiScaleAttention(nn.Module):
                 norm_layer(self.head_dim)
             )
             
-        self.pool_k: Optional[nn.Module] = None
-        self.pool_v: Optional[nn.Module] = None
+        self.pool_k: nn.Module | None = None
+        self.pool_v: nn.Module | None = None
         if _product(kernel_kv) > 1 or _product(stride_kv) > 1:
             padding_kv = [int(kv // 2) for kv in kernel_kv]
             self.pool_k = Pool(
@@ -565,9 +578,9 @@ class SimMultiScaleAttention(nn.Module):
                 norm_layer(self.head_dim)
             )
         
-        self.rel_pos_h: Optional[nn.Parameter] = None
-        self.rel_pos_w: Optional[nn.Parameter] = None
-        self.rel_pos_t: Optional[nn.Parameter] = None
+        self.rel_pos_h: nn.Parameter | None = None
+        self.rel_pos_w: nn.Parameter | None = None
+        self.rel_pos_t: nn.Parameter | None = None
         if rel_pos_embed:
             size = max(input_size[1:])
             q_size = size // stride_q[1] if len(stride_q) > 0 else size
@@ -636,7 +649,7 @@ class SimMultiScaleAttention(nn.Module):
         return x, thw
 
 def test_simvit():
-    model = model = SimMVITv2S(
+    model = SimMVITv2S(
         get_block_setting(),
     )
     dummy_video = make_dummy_video()
