@@ -83,7 +83,7 @@ Misc TODOs:
 - **Cleaned dataset with variation-level classes (feasibility in
   `results/dataset_analysis/custom_dataset_feasibility.ipynb`).** Needs: a reviewed merge list (338
   class pairs share 2+ clips), a re-split rule, a per-dataset class list in place of the global
-  `info/wlasl_class_list.json` (read by `stats.py`, `visualise.py`, `visualise2.py`), and a check that
+  `info/wlasl_class_list.json` (read by `stats.py`, `visualise.py`), and a check that
   variation labels are not just the source site (guessing from gloss and source gets 81%, from the
   gloss alone 60%).
 

@@ -1,6 +1,6 @@
-# Plotting conventions (`src/visualise2.py`)
+# Plotting conventions (`src/visualise.py`)
 
-Reference for adding to or reusing [`visualise2.py`](../visualise2.py). Read this before writing new
+Reference for adding to or reusing [`visualise.py`](../visualise.py). Read this before writing new
 plotting code for a thesis figure, so the signature/colour/styling conventions below don't have to
 be re-derived from the source (or from `git log`/old notebooks) each time.
 
@@ -45,7 +45,7 @@ Reference implementations that follow these conventions: `src/results/aug_compar
   "control" category (matched case-insensitively against `"baseline"`/`"no_aug"`) from treatment
   bars.
 - Don't hardcode ad hoc hex colours in a notebook. Pick from the above, or add a new named constant
-  to `visualise2.py` if there's a genuinely new, reusable need — don't invent a one-off colour
+  to `visualise.py` if there's a genuinely new, reusable need — don't invent a one-off colour
   inline.
 
 ## Formatting constants
@@ -92,7 +92,7 @@ Reuse `VALUE_FMT` (`"%.2f"`), `LOSS_FMT` (`"%.3f"`), `COUNT_FMT` (`"%d"`), and `
 | `split_name_mapper` | Map a raw split key (`"asl100_cutoff_9"`) to its display name (`"WLASL-100"`) | Backed by `SPLIT_NAME_MAP` |
 | `plot_bboxes_on_canvas` | Per-class average (or raw) bbox outlines on a blank frame-sized canvas | One colour per class via `tab20`; not a `suggest_palette` case (too many categories) |
 | `plot_dimension_distributions` | Bbox width/height histograms with mean/median/quartile lines | Returns `(fig, axes)` with `axes` a length-2 array -- the one exception to the single-`ax` return convention |
-| `plot_frame_grid` | Grid of evenly-sampled video frames (e.g. example clips, per-gloss prediction/misprediction comparisons) | Returns `(fig, axes)` with `axes` a 2D (rows x cols) array -- another exception to the single-`ax` return convention, since it's inherently a grid of subplots; no `ax` parameter for the same reason. Cells default to the size that makes the figure `FIGSIZE` wide (keeping the frames' aspect ratio); `size` sets the inches per cell. Replaced the legacy `utils.plt_display_grid` (removed 2026-11-27, once every notebook had moved over) |
+| `plot_frame_grid` | Grid of evenly-sampled video frames (e.g. example clips, per-gloss prediction/misprediction comparisons) | Returns `(fig, axes)` with `axes` a 2D (rows x cols) array -- another exception to the single-`ax` return convention, since it's inherently a grid of subplots; no `ax` parameter for the same reason. Cells default to the size that makes the figure `FIGSIZE` wide (keeping the frames' aspect ratio); `size` sets the inches per cell. |
 | `plot_frame_grid_topk` | A `plot_frame_grid` joined to a bar chart of the model's top-k class confidences for that clip (e.g. inspecting each instance's (mis)prediction, see `results/error_analysis/all_misspredictions.ipynb`) | A `join_panels` of the grid and a `draw_topk_chart`. `bar_position` (`"left"`/`"right"` = horizontal bars, `"top"`/`"bottom"` = vertical). The chart matches the grid's size by default, so each takes half the figure, but grows where `k` bars wouldn't fit (`MIN_CHART_EXTENT`, `MIN_HBAR_PITCH`/`MIN_VBAR_PITCH`); `chart_size` overrides it. Cells default to the size that makes the figure `FIGSIZE` wide, so its text isn't shrunk relative to other figures (e.g. the video); `size` overrides it. With the chart beside the grid, the grid gets half the width, so use fewer `cols` (e.g. 4) to keep frames legible. Returns `(fig, frame_axes, bar_ax)`; constrained layout via subfigures, so don't call `tight_layout` on it |
 | `draw_topk_chart` | Bar chart of the `k` highest of aligned `labels`/`scores` on a given `ax`, highest first (the chart half of the `*_topk` functions) | Takes unsorted labels/scores or a stored top-N `InstanceTopK`; the `true_label` bar is drawn in `TRUE_CLASS_COLOR`. `shared_axis=True` fixes the confidence axis to [0, 1] so charts compare across instances (default scales to the top score) |
 | `join_panels` | Lay out two panels, the second on a `position` side of the first (e.g. a clip and its chart, or two clips to compare) | Takes each panel's (width, height) in inches; returns `(fig, first, second)` subfigures to draw into with `.subplots()`. A panel smaller across the joining direction is centred. Constrained layout |

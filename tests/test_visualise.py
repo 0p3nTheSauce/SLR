@@ -17,10 +17,10 @@ from PIL import Image
 
 matplotlib.use("Agg")
 
-import src.visualise2 as v2
+import src.visualise as vis
 from src.preprocess import Instance
 from src.run_types import MinInfo
-from src.visualise2 import (
+from src.visualise import (
     CONTROL_COLORS,
     DEFAULT_ACCENT,
     FIGSIZE,
@@ -139,12 +139,12 @@ class TestInfer:
         get_model_calls = []
 
         monkeypatch.setattr(
-            v2,
+            vis,
             "load_test_sizes",
             lambda save_dir: (load_test_sizes_calls.append(save_dir), fake_data)[1],
         )
         monkeypatch.setattr(
-            v2,
+            vis,
             "setup_data",
             lambda set_name, split, data_info: (
                 setup_data_calls.append((set_name, split, data_info)),
@@ -152,19 +152,19 @@ class TestInfer:
             )[1],
         )
         monkeypatch.setattr(
-            v2,
+            vis,
             "get_model",
             lambda model_name, num_classes, drop_p: (
                 get_model_calls.append((model_name, num_classes, drop_p)),
                 fake_model,
             )[1],
         )
-        monkeypatch.setattr(v2.torch, "load", lambda path: fake_state_dict)
+        monkeypatch.setattr(vis.torch, "load", lambda path: fake_state_dict)
         monkeypatch.setattr(
-            v2, "test_topk_clsrep", lambda model, test_loader: expected_result
+            vis, "test_topk_clsrep", lambda model, test_loader: expected_result
         )
 
-        result = v2.infer(admin, "test", "asl100", check_name="best.pth")
+        result = vis.infer(admin, "test", "asl100", check_name="best.pth")
 
         assert result == expected_result
         assert load_test_sizes_calls == [tmp_path.parent]
@@ -448,7 +448,7 @@ class TestAnimateFrames:
         short = torch.zeros(2, 3, 4, 4)
         short[:, 0, 0, 0] = 1.0  # keep min-max normalisation non-degenerate
         short[1, :, 1, 1] = 1.0
-        anim = v2._animate(fig, [(ax_a, torch.rand(5, 3, 4, 4)), (ax_b, short)], interval=40)
+        anim = vis._animate(fig, [(ax_a, torch.rand(5, 3, 4, 4)), (ax_b, short)], interval=40)
         assert anim._save_count == 5  # type: ignore[attr-defined]
         anim._func(4)  # type: ignore[attr-defined]
         held = ax_b.images[0].get_array()
@@ -540,7 +540,7 @@ def test_load_instance_frames_uses_labelled_range(
 ) -> None:
     calls = []
     monkeypatch.setattr(
-        v2, "load_rgb_frames_from_video", lambda *args: (calls.append(args), torch.zeros(1))[1]
+        vis, "load_rgb_frames_from_video", lambda *args: (calls.append(args), torch.zeros(1))[1]
     )
     inst = _instance([0, 0, 1, 1], "a").model_copy(update={"frame_start": 3, "frame_end": 7})
     video = tmp_path / f"{inst.video_id}.mp4"
@@ -555,15 +555,15 @@ class TestInferInstanceTopK:
         fake_model, fake_loader = MagicMock(), MagicMock()
         calls = []
         monkeypatch.setattr(
-            v2, "_load_trained", lambda *args: (calls.append(args), (fake_model, fake_loader))[1]
+            vis, "_load_trained", lambda *args: (calls.append(args), (fake_model, fake_loader))[1]
         )
         monkeypatch.setattr(
-            v2,
+            vis,
             "test_instance_topk",
             lambda model, test_loader, max_k: (model, test_loader, max_k),
         )
 
-        result = v2.infer_instance_topk(admin, "test", "asl100", max_k=7)
+        result = vis.infer_instance_topk(admin, "test", "asl100", max_k=7)
 
         assert result == (fake_model, fake_loader, 7)
         assert calls == [(admin, "test", "asl100", "best.pth")]

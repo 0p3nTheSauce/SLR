@@ -16,7 +16,7 @@ from torch import Tensor
 from src.preprocess import Instance
 from src.results import get_asset_path
 from src.run_types import AVAIL_SETS, AVAIL_SPLITS, InstanceTopK
-from src.visualise2 import (
+from src.visualise import (
     FrameFetcher,
     PanelPosition,
     animate_clip_grid,

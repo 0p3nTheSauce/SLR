@@ -913,7 +913,7 @@ def plot_bboxes_on_canvas(
     average: if True (default), collapse `instances` to one bbox per class
         first, via `method` ("mean" or "median" of the class's bboxes).
     figsize: defaults to a size matching `frame_size`'s aspect ratio (square
-        for the default 256x256 canvas), unlike other visualise2 charts which
+        for the default 256x256 canvas), unlike other charts in this module which
         default to the wide FIGSIZE -- a non-square canvas here would distort
         the drawn boxes.
     frame_size: (width, height) of the canvas the boxes are drawn on --
@@ -973,7 +973,7 @@ def plot_dimension_distributions(
     within a dataset split/set.
 
     Returns (fig, axes) -- axes is a length-2 array (width, height), unlike
-    other visualise2 charts, since this plot is inherently two histograms
+    other charts in this module, since this plot is inherently two histograms
     side by side.
     """
     widths = [inst.bbox[2] - inst.bbox[0] for inst in instances]

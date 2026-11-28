@@ -14,6 +14,13 @@ The repo uses two conda envs. Their specs live in the repo root.
 - `pyproject.toml` declares the `slr` package (`src*`) with no pinned dependency list. The
   dependencies come from the conda env files.
 
+Packages kept although no repo code imports them:
+
+- **`seaborn`** (checked 2026-11-28, `wlasl`): its last importer, the old plotting module, was
+  deleted that day, but conda-forge's `ultralytics` 8.3.169 (YOLO for `preprocess.py`) declares
+  `seaborn >=0.11.0`, so removing it would remove `ultralytics` too. `ultralytics` itself only
+  imports it lazily, for a training plot.
+
 ## History: env cleanup after the detectron2 MViT removal (2026-09-12)
 
 Commit `532a648` ("removed pretraining setup") deleted the detectron2-based image-classification
