@@ -97,3 +97,8 @@ Misc TODOs:
   legacy files left), so remove `migrate_legacy_files` (`src/que/core.py`, called by
   `server.py`), its section in `src/que/README.md`, and the three
   `src/que/{Server.json,Runs.json,old_ques/}` rules in `.gitignore`.
+- `wlasl_gpu.yml` lists nothing that provides `pynvml`, though `src/benchmark.py` imports it
+  (only `cuda-nvml-dev`, the C headers, is there). On 2026-11-28 the local `wlasl` env got
+  `nvidia-ml-py` (NVIDIA's package for the `pynvml` module) so pyright resolves it; check how the
+  training server gets it, then add that to the yml (see `src/info/environment.md` for how the
+  ymls are regenerated).
