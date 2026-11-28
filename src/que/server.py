@@ -13,12 +13,14 @@ from pathlib import Path
 
 from src.que.core import (
     DAEMON_NAME,
+    LOG_DIR,
     LOG_PATHS,
     QUE_NAME,
     RUN_PATH,
     # ProcessNames,
     SERVER_NAME,
     SERVER_STATE_PATH,
+    STATE_DIR,
     WORKER_NAME,
     DaemonStateDict,
     LogName,
@@ -32,7 +34,6 @@ from src.que.core import (
     WorkerStateDict,
     atomic_write_json,
     is_sweep_complete,
-    migrate_legacy_files,
     read_log,
     read_server_state,
     setup_server_logging,
@@ -481,10 +482,10 @@ def start_server(
     address: tuple[str, int] = ("localhost", 50000),
     authkey: bytes = b"abracadabra",
 ):
-    migrations = migrate_legacy_files()
+    # gitignored, so absent on a fresh clone; the server is the first to write to either
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
     setup_server_logging()
-    for message in migrations:
-        logging.getLogger(SERVER_NAME).info(message)
     setup_manager(stop_on_fail=stop_on_fail)
 
     # Note: We bind to localhost for security, change to 0.0.0.0 to expose externally

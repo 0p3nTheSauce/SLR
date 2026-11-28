@@ -16,10 +16,6 @@ src/runs/
 src/weights/
 src/que/state/
 src/que/logs/
-# pre-2026-10-02 layout, until a server start migrates them (see core.migrate_legacy_files)
-src/que/Server.json
-src/que/Runs.json
-src/que/old_ques/
 .vscode/
 slr.egg-info/
 src/results/outputs/
