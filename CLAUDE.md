@@ -141,7 +141,7 @@ gloss called `empty`, split/set naming, what preprocessing changed) and
   tied to the original WLASL JSON format).
 - `utils.py` — Grab-bag of shared utilities: GPU memory manager, video-frame loading, the runs-dir
   cleaner (`python -m src.utils`, dry run unless `--delete`), misc.
-- `visualise.py` / `visualise2.py` — see [below](#srcvisualisepy---srcvisualise2py).
+- `visualise2.py` — shared plotting helpers; see [below](#plotting-srcvisualise2py).
 - `debug.py` — Ad-hoc manual debug scripts (as is `que/debug.py`); not a formal test suite — see
   [Testing](#testing) for the real one.
 
@@ -213,12 +213,11 @@ When bringing a notebook up to current convention:
 5. **Link, don't repeat.** Replace copied reference material (e.g. dataset descriptions) with a
    one-liner pointing to `src/info/`.
 
-## `src/visualise.py` -> `src/visualise2.py`
+## Plotting: `src/visualise2.py`
 
-[`src/visualise.py`](src/visualise.py) is being superseded by
-[`src/visualise2.py`](src/visualise2.py). New/updated plotting code should target
-`visualise2.py`'s conventions, not `visualise.py`. Before adding or changing a plotting function
-there, read [`src/info/plotting_conventions.md`](src/info/plotting_conventions.md) — it documents
+Shared plotting code lives in [`src/visualise2.py`](src/visualise2.py). (It replaced the legacy
+`src/visualise.py`, deleted on 2026-11-28 along with `testing.py`'s `-bg`/`-cm`/`-hm`/`-dy` plot
+flags, its last users.) Before adding or changing a plotting function there, read [`src/info/plotting_conventions.md`](src/info/plotting_conventions.md) — it documents
 the signature/return/colour/styling conventions (including legend placement — **the legend must
 never occlude a bar/line/marker**, check the rendered figure, not just the code) and the current
 function catalog, so they don't need to be re-derived from the source each time.

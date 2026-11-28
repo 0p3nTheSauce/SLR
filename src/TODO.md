@@ -63,6 +63,10 @@ Misc TODOs:
   them from the README's data setup with what they are for. After that, delete
   `labels/instance_cache.json` (the version-1 cache; the 0-based labels use
   `instance_cache_v2.json`), which is only needed to rebuild those labels.
+- `src/testing.py` has 2 pre-existing pyright errors (as of 2026-11-28): both
+  `classification_report(..., zero_division=0)` calls, which sklearn's stubs type as `str` though
+  sklearn accepts `0`/`1`/`np.nan`/`"warn"`. Check the installed sklearn's stubs before choosing a
+  fix (`zero_division="warn"` changes behaviour, so not that).
 - **WLASL gloss ambiguity (`before` / `former` / `past`).** See `src/info/WLASL_info.md` ("One
   sign, several glosses"). Check whether Boston University's revised WLASL gloss labels
   (https://www.bu.edu/asllrp/wlasl-alt-glosses.pdf) merge or split these classes, and consider scoring against them, or counting

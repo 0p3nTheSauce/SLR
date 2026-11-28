@@ -40,7 +40,6 @@ from src.video_dataset import (
 )
 
 # locals
-from src.visualise import plot_bar_graph, plot_confusion_matrix, plot_heatmap
 
 # constants
 
@@ -424,12 +423,7 @@ def test_run(
     set_name: AVAIL_SETS,
     shuffle: bool = False,
     check: str = "best.pth",
-    br_graph: bool = False,
-    cf_matrix: bool = False,
-    heatmap: bool = False,
-    disp: bool = False,
     save: bool = True,
-    save_img: bool = False,
     out_dir: Path | None = None,
 ) -> tuple[BaseRes | ShuffRes, dict[str, dict[str, float]], list[int], list[int]]:
     """Test a model on one test set, on one split.
@@ -440,12 +434,7 @@ def test_run(
         set_name (AVAIL_SETS): Which set to test on.
         shuffle (bool, optional): Whether to shuffle the frames. Defaults to False.
         check (str, optional): Name of checkpoint. Defaults to "best.pth".
-        br_graph (bool, optional): Plot bar graph. Defaults to False.
-        cf_matrix (bool, optional): Plot confusion matrix. Defaults to False.
-        heatmap (bool, optional): Plot heatmap. Defaults to False.
-        disp (bool, optional): Display plots. Defaults to False.
         save (bool, optional): Save results. Defaults to True.
-        save_img (bool, optional): Save images. Defaults to False.
         out_dir (Path | None, optional): Write outputs here instead of the
             directory derived from admin.save_path. Defaults to None.
 
@@ -463,7 +452,7 @@ def test_run(
 
     output = out_dir if out_dir is not None else checkpoint_dir_to_result_dir(save_path)
 
-    if save or save_img:
+    if save:
         output.mkdir(parents=True, exist_ok=True)
 
     dloader, num_classes, m_permt, m_sh_et = setup_data(
@@ -515,37 +504,6 @@ def test_run(
     if save:
         with open(save2, "w") as f:
             json.dump(results.model_dump(), f, indent=4)
-
-    if heatmap:
-        fname = check_path.name.replace(".pth", f"_{set_name}-heatmap.png")
-        save2 = output / fname if save_img else None
-        plot_heatmap(
-            report=cls_report,
-            title=f"{set_name.capitalize()} set Classification Report",
-            save_path=save2,
-            disp=disp,
-        )
-
-    if br_graph:
-        fname = check_path.name.replace(".pth", f"_{set_name}-bargraph.png")
-        save2 = output / fname if save_img else None
-        plot_bar_graph(
-            report=cls_report,
-            title=f"{set_name.capitalize()} set Classification Report",
-            save_path=save2,
-            disp=disp,
-        )
-
-    if cf_matrix:
-        fname = check_path.name.replace(".pth", f"_{set_name}-confmat.png")
-        save2 = output / fname if save_img else None
-        plot_confusion_matrix(
-            y_true=all_targets,
-            y_pred=all_preds,
-            title=f"{set_name.capitalize()} set Confusion Matrix",
-            save_path=save2,
-            disp=disp,
-        )
 
     return results, cls_report, all_targets, all_preds
 
@@ -841,24 +799,6 @@ def get_test_parser(
         default="best.pth",
     )
     partial_parser.add_argument(
-        "-bg", "--bar_graph", action="store_true", help="Plot the bar graph"
-    )
-    partial_parser.add_argument(
-        "-cm",
-        "--confusion_matrix",
-        action="store_true",
-        help="Plot the confusion matrix",
-    )
-    partial_parser.add_argument(
-        "-hm", "--heatmap", action="store_true", help="Plot the heatmap"
-    )
-    partial_parser.add_argument(
-        "-dy",
-        "--display",
-        action="store_true",
-        help="Display the graphs, if they have been selected",
-    )
-    partial_parser.add_argument(
         "-se", "--save", action="store_true", help="Save the outputs of the test"
     )
 
@@ -953,10 +893,6 @@ def main():
             set_name=args.set_name,
             shuffle=args.shuffle_frames,
             check=args.checkpoint_name,
-            br_graph=args.bar_graph,
-            cf_matrix=args.confusion_matrix,
-            heatmap=args.heatmap,
-            disp=args.display,
             save=args.save,
             out_dir=out_dir,
         )

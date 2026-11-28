@@ -196,11 +196,6 @@ Partial test
                         Shuffle the frames when testing
 - -cn CHECKPOINT_NAME, --checkpoint_name CHECKPOINT_NAME
                     Checkpoint name, if not best.pth
-- -bg, --bar_graph      Plot the bar graph
-- -cm, --confusion_matrix
-                    Plot the confusion matrix
-- -hm, --heatmap        Plot the heatmap
-- -dy, --display        Display the graphs, if they have been selected
 </details>
 
 <details>
