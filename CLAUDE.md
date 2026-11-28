@@ -62,8 +62,8 @@ cares a lot about code quality — not just "does it run." Hold new/edited code 
   Both are pip-installed into the `wlasl` env (`pip install ruff pyright`; neither is in
   `wlasl_gpu.yml`) and aren't on the PATH outside it. Both are installed on both machines.
   pyright also needs `pandas-stubs` (`pip install "pandas-stubs~=2.3.0"`, matching pandas
-  2.3), or it falls back on pandas' loose inline types; installed on the training server
-  2026-11-28, not yet on the local machine.
+  2.3), or it falls back on pandas' loose inline types; installed on both machines as
+  of 2026-11-28.
 - **Documented, but not over-commented.** Public functions/classes get docstrings explaining
   non-obvious behaviour, inputs/outputs, and gotchas — but avoid restating what the code already
   says. This mirrors the top-level house style (see the "Default to writing no comments" rule),

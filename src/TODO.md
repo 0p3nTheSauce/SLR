@@ -93,7 +93,7 @@ Misc TODOs:
   2025-10 to 2026-10 as of 2026-11-28, and nothing in the code reads it. Check which of its runs
   still exist on wandb.ai before deleting any: sweep 0's (`9vhjo3au`) don't, so its local files
   are the only copy (see `configfiles/sweeps/MViTv2_B_32x3/exp000/README.md`).
-- Once both machines have run the Que's legacy-file migration (the training server had by
-  2026-11-28; the local machine is unchecked), remove `migrate_legacy_files` (`src/que/core.py`,
-  called by `server.py`), its section in `src/que/README.md`, and the three
+- Both machines have run the Que's legacy-file migration (checked 2026-11-28: neither has the
+  legacy files left), so remove `migrate_legacy_files` (`src/que/core.py`, called by
+  `server.py`), its section in `src/que/README.md`, and the three
   `src/que/{Server.json,Runs.json,old_ques/}` rules in `.gitignore`.
