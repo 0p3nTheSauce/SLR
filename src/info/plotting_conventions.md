@@ -67,11 +67,12 @@ Reuse `VALUE_FMT` (`"%.2f"`), `LOSS_FMT` (`"%.3f"`), `COUNT_FMT` (`"%d"`), and `
   overlaps data, try another `loc` corner first; if no corner is clear (e.g. grouped/stacked bar
   charts with many bars, or a bar that spans the full plot height), place it outside via
   `bbox_to_anchor=(1.02, 1), borderaxespad=0.0`.
-- Correlation scatters: report Kendall's tau without a linear (least-squares) fit line (decided
-  2026-11-27). Tau is a rank correlation, so a straight line implies a linear relationship it
-  doesn't measure. `plot_metric_correlation` still always draws the fit (see `src/TODO.md`), so
-  new figures can't follow this yet. Exception: figures already published in a paper
-  (`results/satnac_*` and the like) keep their fit lines, since the papers can't change.
+- Correlations: report Kendall's tau as numbers (a table), or plot several taus on one bar chart
+  with `plot_correlation_bars`; don't draw scatters with a linear fit line (decided 2026-11-27/28).
+  Tau is a rank correlation, so a straight line implies a linear relationship it doesn't measure.
+  Exception: figures published in a paper keep their scatters, since the papers can't change:
+  `results/satnac_*` and `results/error_analysis/correlation_f1.ipynb` (SATNAC 2026), the only
+  remaining users of `plot_metric_correlation`.
 
 ## Function catalog
 
@@ -83,7 +84,7 @@ Reuse `VALUE_FMT` (`"%.2f"`), `LOSS_FMT` (`"%.3f"`), `COUNT_FMT` (`"%d"`), and `
 | `plot_grouped_bar_chart` | Multiple series per category (e.g. top-1/5/10 acc per split) | |
 | `plot_stacked_bar_chart` | Series summing to a per-category total (e.g. train/test/val instance counts) | `value_fmt` defaults to `COUNT_FMT`; segments under `min_label_frac` of the tallest bar go unlabelled unless `small_labels_beside=True` puts their labels right of the bar, in the segment's colour |
 | `plot_loss_curves` | One line per series over a shared x-axis (e.g. train/val loss curves) | NaNs dropped per-series so lines stay continuous |
-| `plot_metric_correlation` | Scatter of a metric against another variable, with linear fit + Kendall's tau (no fit line for new figures, see Styling) (e.g. per-gloss F1 vs. instance/signer count) | `shade_by_density` toggles density-shaded vs. flat scatter; `y_clip` (e.g. `(0, 1)` for F1) truncates the fit line's x-range at the clip bound rather than clamping y (avoids a flat horizontal segment); legend is placed `loc="lower right"` **inside** the axes -- a deliberate exception to the outside-axes legend convention below, since a positive-trend scatter typically leaves that corner clear (verify against the rendered figure, don't assume); `legend_top_y` raises the legend so its top edge aligns with a given y-axis data value, to clear a cluster of low points still poking into the bottom-right corner; `log_x` log-scales the x-axis and fits against log10(x) (e.g. log-uniform sweep hyperparameters). When the points that matter sit along the bottom (e.g. lowest-loss sweep trials), remove the legend and put tau in the axes title instead (see `results/sweeping/suggest_sweep.ipynb`) |
+| `plot_metric_correlation` | Paper figures only (see Styling): scatter of a metric against another variable, with linear fit + Kendall's tau (e.g. per-gloss F1 vs. instance/signer count in `error_analysis/correlation_f1.ipynb`) | `shade_by_density` toggles density-shaded vs. flat scatter; `y_clip` (e.g. `(0, 1)` for F1) truncates the fit line's x-range at the clip bound rather than clamping y (avoids a flat horizontal segment); legend is placed `loc="lower right"` **inside** the axes -- a deliberate exception to the outside-axes legend convention below, since a positive-trend scatter typically leaves that corner clear (verify against the rendered figure, don't assume); `legend_top_y` raises the legend so its top edge aligns with a given y-axis data value, to clear a cluster of low points still poking into the bottom-right corner; `log_x` log-scales the x-axis and fits against log10(x) (e.g. log-uniform sweep hyperparameters). |
 | `plot_param_importance` | W&B-style sweep parameter importance: per parameter, an importance bar (with an optional interval) beside a signed correlation bar (see `results/sweeping/param_importance.ipynb`) | Rows in the given order, top first; correlation on a fixed [-1, 1] axis coloured by sign (`CORR_NEGATIVE_COLOR` green, `CORR_POSITIVE_COLOR` vermillion, so green = lower loss for a loss target). Returns `(fig, axes)` with the two axes; no `ax` parameter, as it is inherently two panels |
 | `plot_correlation_bars` | Signed correlations per variable, one bar per series in each row (e.g. each swept parameter's Kendall $\tau$ with best val loss, per sweep; see `results/sweeping/param_importance.ipynb`) | Rows in the given order, top first; fixed [-1, 1] axis; NaN leaves a gap. One series is coloured by sign like `plot_param_importance`, several by `LINE_PALETTE`; with `p_values`, bars with p >= `alpha` are hatched and lighter. Legend outside the axes unless `legend_loc` puts it in a free corner or `"below"` the x label; names holding mathtext (`$`) are drawn as given |
 | `save_fig` | Save any of the above figures | Creates parent dirs; use instead of `fig.savefig` directly |

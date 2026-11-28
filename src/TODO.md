@@ -63,21 +63,6 @@ Misc TODOs:
   them from the README's data setup with what they are for. After that, delete
   `labels/instance_cache.json` (the version-1 cache; the 0-based labels use
   `instance_cache_v2.json`), which is only needed to rebuild those labels.
-- **Review and update `results/sweeping/suggest_sweep.ipynb`** (Luke, 2026-11-27):
-  - Type errors: pyright (run on the notebook exported as a script) reports 2, both from the
-    ambiguous pandas type of `mvit_s_finished` (built in the "MViTv2_S_16x4_e sweep 0" section):
-    its `.sort_values("best_val_loss")` matches no overload, and passing it to `suggest_ranges`
-    isn't a `DataFrame`.
-  - The 59-line all-commented "Stash the runs from the Que" cell (the `find_runs`/`fetch_runs`
-    stash calls and the wandb-history epoch stash) belongs in `results/sweeping/helpers.py` as
-    functions the notebook calls, not as commented-out code.
-  - Its correlation scatters (`plot_param_effects`, via `plot_metric_correlation`) draw a linear
-    fit beside Kendall's tau, which the style guide no longer allows for new figures (see
-    `src/info/plotting_conventions.md`, Styling). First give `plot_metric_correlation` a way to
-    drop the fit, keeping it for paper figures (`results/satnac_*` and the like). Decide whether
-    `results/error_analysis/correlation_f1.ipynb`, which feeds the SATNAC 2026 paper as well as
-    the thesis, counts as a paper figure; `results/dataset_analysis/reproduce_f1_correlation.ipynb`
-    is the other caller.
 - **WLASL gloss ambiguity (`before` / `former` / `past`).** See `src/info/WLASL_info.md` ("One
   sign, several glosses"). Check whether Boston University's revised WLASL gloss labels
   (https://www.bu.edu/asllrp/wlasl-alt-glosses.pdf) merge or split these classes, and consider scoring against them, or counting

@@ -1,7 +1,7 @@
 """Helpers for `suggest_sweep.ipynb` and `param_importance.ipynb`: flatten a wandb sweep's
 finished runs (from the v1 Que or Que_v2's run.json files) into a DataFrame of sampled
 hyperparameters vs. results, suggest refined parameter ranges for the next sweep iteration,
-and rate each parameter's importance."""
+and rate each parameter's importance. Also re-stashes v1-Que sweeps' runs and epochs."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -15,6 +15,8 @@ from scipy import stats
 from sklearn.ensemble import RandomForestRegressor
 
 from src.que.core import CompExpInfo
+from src.results import find_runs, stash_json
+from src.run_types import ENTITY
 from src.sweeping import (
     SWEEP_KEY_MAP_ATTR,
     SweepKeyMap,
@@ -81,6 +83,36 @@ def load_sweep_run_jsons(sweep_runs_dir: Path) -> list[CompExpInfo]:
     order. Que_v2 sweeps aren't in the v1 Que's `old_runs`, so `find_runs` doesn't see them."""
     paths = sorted(sweep_runs_dir.glob("job*/run.json"), key=lambda p: int(p.parent.name[3:]))
     return [CompExpInfo.model_validate_json(p.read_text()) for p in paths]
+
+
+def stash_sweep_runs(sweep_id: str, split: str, path: Path) -> list[CompExpInfo]:
+    """Stash a v1-Que sweep's trials on `split` (from the Que's `old_runs`, see
+    `src.results.find_runs`) as JSON at `path`, for `src.results.load_runs`. Que_v2 sweeps aren't
+    there: read them with `load_sweep_run_jsons`."""
+    return find_runs(
+        {
+            "wandb": {"sweep_id": lambda x: x == sweep_id},
+            "admin": {"split": lambda x: x == split},
+        },
+        output_path=str(path),
+    )
+
+
+def stash_sweep_epochs(project: str, sweep_id: str, path: Path) -> dict[str, dict[str, int]]:
+    """Stash each trial's best-val-loss epoch (`best_epoch`) and last epoch (`last_epoch`),
+    keyed by wandb run id, as JSON at `path`. They come from wandb's history, since the Que
+    doesn't record epochs (see `src/TODO.md`), so this needs wandb access to `project`."""
+    import wandb  # only needed when re-stashing
+
+    epochs: dict[str, dict[str, int]] = {}
+    for run in wandb.Api().sweep(f"{ENTITY}/{project}/{sweep_id}").runs:
+        history = run.history(keys=["Loss/Val", "Epoch"], samples=1000)
+        epochs[run.id] = {
+            "best_epoch": int(history.loc[history["Loss/Val"].idxmin(), "Epoch"]),
+            "last_epoch": int(run.summary["Epoch"]),
+        }
+    stash_json(epochs, path, indent=2)
+    return epochs
 
 
 def sweep_frame(
