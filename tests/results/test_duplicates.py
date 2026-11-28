@@ -18,6 +18,7 @@ from src.results.dataset_analysis.duplicates import (
     twin_set_column,
     twin_set_counts,
 )
+from src.results.frames import as_series
 
 
 def instances(rows: list[tuple[str, str, str, str]]) -> pd.DataFrame:
@@ -85,12 +86,12 @@ class TestTwinSetCounts:
             )
         )
         counts = twin_set_counts(flagged)
-        assert counts.loc[("test", "train")].to_dict() == {"other gloss": 0, "same gloss": 0, "both": 1}
-        assert counts.loc[("train", "test")].to_dict() == {"other gloss": 1, "same gloss": 1, "both": 0}
+        assert as_series(counts.loc[("test", "train")]).to_dict() == {"other gloss": 0, "same gloss": 0, "both": 1}
+        assert as_series(counts.loc[("train", "test")]).to_dict() == {"other gloss": 1, "same gloss": 1, "both": 0}
         assert counts.loc[("train", "train"), "other gloss"] == 2  # 2-3
         assert counts.loc[("train", "val"), "other gloss"] == 1  # 5-4
         assert counts.loc[("val", "train"), "other gloss"] == 1
-        assert counts.loc[("test", "test")].sum() == 0
+        assert as_series(counts.loc[("test", "test")]).sum() == 0
 
 
 class TestGroupPairs:
@@ -142,7 +143,7 @@ class TestGlossClusters:
 
         table = cluster_table(clustered)
         assert table.index[0] == "ago / before / last / past"
-        row = table.loc["ago / before / last / past"]
+        row = as_series(table.loc["ago / before / last / past"])
         assert (row.glosses, row.clips, row.copies, row["whole cluster"]) == (4, 3, 7, 0)
         assert (row.train, row.val, row.test) == (4, 2, 1)
         assert row.video_ids == "1, 2, 3 | 4, 5 | 6, 7"

@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from src.results.frames import as_float, as_series
 from src.results.sweeping.helpers import (
     TunedParam,
     load_tuned_params,
@@ -43,7 +44,7 @@ class TestSuggestRanges:
     def test_narrows_to_padded_top_k_spread(self) -> None:
         p = {"x": TunedParam("x", "uniform", low=0.0, high=1.0)}
         df = self._df([0.4, 0.5, 0.9, 0.1], [1.0, 1.1, 3.0, 3.0])
-        row = suggest_ranges(df, p, top_k=2).loc["x"]
+        row = as_series(suggest_ranges(df, p, top_k=2).loc["x"])
         assert row.suggested_min == pytest.approx(0.3)
         assert row.suggested_max == pytest.approx(0.6)
         assert row.best_near_edge == ""
@@ -51,7 +52,7 @@ class TestSuggestRanges:
     def test_extends_past_bound_when_best_is_near_it(self) -> None:
         p = {"x": TunedParam("x", "log_uniform_values", low=1e-6, high=1e-1)}
         df = self._df([0.09, 1e-3, 1e-5], [1.0, 1.1, 3.0])
-        row = suggest_ranges(df, p, top_k=2).loc["x"]
+        row = as_series(suggest_ranges(df, p, top_k=2).loc["x"])
         assert row.best_near_edge == "high"
         assert row.suggested_max == pytest.approx(10 ** (-1 + 0.5))  # pad = 0.1 * 5 decades
         assert row.suggested_min == pytest.approx(10 ** (-3 - 0.5))
@@ -116,7 +117,7 @@ def test_param_importance_ranks_the_driving_parameter_first_with_its_sign() -> N
     assert table["importance"].sum() == pytest.approx(1.0)
     assert (table["importance_low"] <= table["importance"]).all()
     assert (table["importance"] <= table["importance_high"]).all()
-    assert table.loc["lr", "tau"] < -0.8
+    assert as_float(table.loc["lr", "tau"]) < -0.8
 
 
 def test_oob_permutation_importance_is_largest_for_the_driving_parameter() -> None:
