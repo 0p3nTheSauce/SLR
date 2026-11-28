@@ -63,25 +63,14 @@ Misc TODOs:
   them from the README's data setup with what they are for. After that, delete
   `labels/instance_cache.json` (the version-1 cache; the 0-based labels use
   `instance_cache_v2.json`), which is only needed to rebuild those labels.
-- **WLASL gloss ambiguity (`before` / `former` / `past`).** See `src/info/WLASL_info.md` ("One
-  sign, several glosses"). Check whether Boston University's revised WLASL gloss labels
-  (https://www.bu.edu/asllrp/wlasl-alt-glosses.pdf) merge or split these classes, and consider scoring against them, or counting
-  same-sign confusions as correct, when reporting per-class results.
-- **Duplicate clips (see `src/info/WLASL_info.md`, "Duplicate clips").** 9.4% of WLASL-2000 are
-  byte-identical copies, 1877 of them one clip under several glosses, and 184 test instances have a
-  twin in train/val. Decide how the final results treat them (drop the conflicted instances from
-  test, merge the glosses, or report both), and whether the train copies should be removed.
-  Near-duplicates (re-encodes, trims) are not found by the MD5 hashing. Per-frame pHashes
-  (`find_near_duplicates` in `results/dataset_analysis/duplicates.py`, findings in
-  `near_duplicates.md` beside it, 2026-11-02) recover all exact copies but can't separate
-  same-session signs: add a pixel-level verifier for the candidates. Compare the conflicting gloss
-  pairs with the Boston University revised labels (the item above).
-- **Cleaned dataset with variation-level classes (feasibility in
-  `results/dataset_analysis/custom_dataset_feasibility.ipynb`).** Needs: a reviewed merge list (338
-  class pairs share 2+ clips), a re-split rule, a per-dataset class list in place of the global
-  `info/wlasl_class_list.json` (read by `stats.py`, `visualise.py`), and a check that
-  variation labels are not just the source site (guessing from gloss and source gets 81%, from the
-  gloss alone 60%).
+- **Report results on Boston University's revised WLASL labels**
+  (https://www.bu.edu/asllrp/wlasl-alt-glosses.pdf). Luke has collected them (as of 2026-11-28
+  they aren't in the repo or under `data/` on the training server; record where they live when
+  they're added). They supersede three earlier items: one sign under several glosses (`before` /
+  `former` / `past`), the duplicate clips filed under conflicting glosses, and building a cleaned
+  dataset with variation-level classes. See `src/info/WLASL_info.md` ("One sign, several glosses",
+  "Duplicate clips") and `results/dataset_analysis/custom_dataset_feasibility.ipynb` for the
+  analyses that motivated them.
 
 - `asl100_bottom`/`asl100_worst` labels are still 1-based: they aren't made by `preprocess.py`, so
   the 0-based rerun doesn't touch them, unlike the plain splits (whose old labels were kept as
@@ -106,3 +95,11 @@ Misc TODOs:
   animation players as outputs, a few MB per run (on 2026-11-04 `instance_viewer` was 6.1 MB,
   stripped since, and `class_viewer` is 3.3 MB). Committing them after a lookup grows the repo each time; add
   `nbstripout` (or a pre-commit hook) for these lookup tools, not for results notebooks.
+- `src/wandb/` (gitignored, training server) is wandb's local run cache: 1.6 GB, 1662 runs from
+  2025-10 to 2026-10 as of 2026-11-28, and nothing in the code reads it. Check which of its runs
+  still exist on wandb.ai before deleting any: sweep 0's (`9vhjo3au`) don't, so its local files
+  are the only copy (see `configfiles/sweeps/MViTv2_B_32x3/exp000/README.md`).
+- Once both machines have run the Que's legacy-file migration (the training server had by
+  2026-11-28; the local machine is unchecked), remove `migrate_legacy_files` (`src/que/core.py`,
+  called by `server.py`), its section in `src/que/README.md`, and the three
+  `src/que/{Server.json,Runs.json,old_ques/}` rules in `.gitignore`.
