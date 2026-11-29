@@ -138,6 +138,9 @@ gloss called `empty`, split/set naming, what preprocessing changed) and
   root, `que2 submit base train ...`).
 - `sweep_trial.py` — One wandb sweep trial as a resumable Que_v2 job (the `sweep` template in
   `que.toml`): samples the trial once, then trains/tests it like `train_and_test.py`.
+- `experiments.py` — Status and results of the Que_v2 runs (`python -m src.experiments`, with
+  `--active`/`--split`/`--model`/`--group`): joins `que2 list --json` with each run directory's
+  `resume.json`/`run.json` and newest checkpoint. Que_v2 itself doesn't track results.
 - `stopping.py` — `EarlyStopper`: halts training on a monitored metric plateau.
 - `sweeping.py` — Wandb hyperparameter-sweep helpers; used both by the Que `Worker` and as a
   standalone CLI entrypoint for `wandb agent`.

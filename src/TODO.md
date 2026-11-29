@@ -78,13 +78,12 @@ Misc TODOs:
     Not checked on 2026-11-27 (the thesis repo isn't on the training server); may already be done.
   - The finished sweep `510lhysg` (20/20) is still set in `src/que/state/Server.json`. Harmless
     while the v1 Que is off (see `src/que/todo`); clear it if the v1 Que is ever revived.
-- Experiment tracking for Que_v2 (agreed 2026-10-22: build this rather than revive the v1 Que
-  for it). Que_v2 only schedules; results live in each run's `run.json` (a `CompExpInfo`,
-  written by `train_and_test.py` / `sweep_trial.py`) under `src/runs/`. `results/sweeping/helpers.py`
-  and `suggest_sweep.ipynb` still read the v1 Que's `old_runs`, so they can't see MViTv2_S_e
-  sweep 2's trials (`src/runs/asl100/MViTv2_S_e/sweep_flx99idx/job*/run.json`). A sweep reader
-  exists since 2026-10-30 (`helpers.load_sweep_run_jsons`, used by `param_importance.ipynb`); still
-  to do: use it in `suggest_sweep.ipynb`, and longer term an index over `src/runs/**/run.json`.
+- Que_v2 experiment tracking: `python -m src.experiments` (2026-11-29) lists every Que_v2 run
+  with its job state, epoch and test results. Still to do: `results/sweeping/helpers.py` and
+  `suggest_sweep.ipynb` read the v1 Que's `old_runs`, so they can't see MViTv2_S_e sweep 2's
+  trials (`src/runs/asl100/MViTv2_S_e/sweep_flx99idx/job*/run.json`); move them onto
+  `helpers.load_sweep_run_jsons` (used by `param_importance.ipynb` since 2026-10-30) or
+  `src.experiments.collect_runs`.
 - Viewer notebooks (`dataset_analysis/instance_viewer.ipynb`, `class_viewer.ipynb`) embed their
   animation players as outputs, a few MB per run (on 2026-11-04 `instance_viewer` was 6.1 MB,
   stripped since, and `class_viewer` is 3.3 MB). Committing them after a lookup grows the repo each time; add
