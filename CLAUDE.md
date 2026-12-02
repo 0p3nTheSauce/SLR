@@ -192,8 +192,9 @@ gloss called `empty`, split/set naming, what preprocessing changed) and
   - `augmentation_demos` — illustrative notebooks, one per augmentation type.
   - `chained_vs_direct` — validation accuracy per epoch of MViTv2-S trained directly from K400
     vs chained from the previous split (asl300, asl1000), for the thesis's transfer ablation.
-  - `wlasl100_across_splits` — per-class test F1 of the WLASL-100 glosses for the final config
-    (`woitlmw6`) chained WLASL-100 -> 300 -> 1000 -> 2000.
+  - `wlasl100_across_splits` — per-class test F1/recall/precision of the WLASL-100 glosses for the
+    final config (`woitlmw6`) chained WLASL-100 -> 300 -> 1000 -> 2000 (plus the direct runs),
+    where their misses go, and a check that their clips are identical in every split.
   - `seed_comparison` — variance of one config across 10 seeds (see
     `configfiles/SeedComparison/`).
   - `sweeping` — `suggest_sweep.ipynb`: compares wandb sweeps' Que trials and suggests the next
