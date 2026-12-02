@@ -251,6 +251,79 @@ def plot_count_distribution(
     return fig, ax
 
 
+def plot_box_strip(
+    values: Mapping[str, ArrayLike],
+    title: str | None = None,
+    xlabel: str | None = None,
+    ylabel: str | None = None,
+    show_mean: bool = True,
+    jitter: float = 0.12,
+    seed: int = 0,
+    figsize: tuple[float, float] = FIGSIZE,
+    ax: Axes | None = None,
+) -> tuple[Figure, Axes]:
+    """
+    One box plot per category with its raw values scattered over it, and the
+    categories' means joined by a line (e.g. per-class F1 of one class set
+    across increasingly large splits).
+
+    values: category name -> its values, drawn left to right in the mapping's order.
+    show_mean: join each category's mean with a line in `LINE_PALETTE[1]`, with its legend
+        outside the axes (the points can fill every corner).
+    jitter: maximum horizontal offset of the scattered points, in category widths, so
+        repeated values (e.g. the few F1 levels a class with 3 test clips can reach) stay
+        visible.
+    seed: seeds the jitter, so a re-render gives the same figure.
+    """
+    if ax is None:
+        fig, ax = plt.subplots(figsize=figsize)
+    else:
+        fig = ax.get_figure(root=True)
+        assert fig is not None
+
+    names = list(values)
+    arrays = [np.asarray(values[name], dtype=float) for name in names]
+    positions = np.arange(len(names))
+    rng = np.random.default_rng(seed)
+
+    ax.boxplot(
+        arrays,
+        positions=positions,
+        widths=0.5,
+        showfliers=False,
+        medianprops={"color": DEFAULT_ACCENT, "linewidth": 1.5},
+        boxprops={"color": DEFAULT_ACCENT},
+        whiskerprops={"color": DEFAULT_ACCENT},
+        capprops={"color": DEFAULT_ACCENT},
+    )
+    for pos, arr in zip(positions, arrays, strict=True):
+        offsets = rng.uniform(-jitter, jitter, size=arr.size)
+        ax.scatter(pos + offsets, arr, s=10, color=DEFAULT_ACCENT, alpha=0.35, linewidths=0)
+    if show_mean:
+        ax.plot(
+            positions,
+            [arr.mean() for arr in arrays],
+            color=LINE_PALETTE[1],
+            marker="D",
+            markersize=5,
+            linewidth=1.5,
+            label="Mean",
+        )
+        ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), borderaxespad=0.0)
+
+    ax.set_xticks(positions, names)
+    ax.grid(axis="y", linestyle="--", alpha=0.3)
+    if xlabel:
+        ax.set_xlabel(xlabel)
+    if ylabel:
+        ax.set_ylabel(ylabel)
+    if title:
+        ax.set_title(title)
+
+    fig.tight_layout()
+    return fig, ax
+
+
 def add_iqr_lines(
     ax,
     values: ArrayLike,
