@@ -265,7 +265,21 @@ def _fix_part_temporal(part: str) -> str:
         return part.capitalize()
 
 
+DISPLAY_NAMES = {"baseline": "Default"}
+"""Configs shown under another name than their file's: the thesis calls the baseline config's
+augmentation strategy (flip plus uniform sampling) "Default", to keep it apart from the baseline
+training configuration (asked 2026-12-10)."""
+
+
 def aug_name_mapper(aug_name: str, part_fixer: Callable[[str], str]) -> str:
+    """Display label for an augmentation config file stem, e.g. `flip_rand` -> `Flip Rand`.
+
+    Names in `DISPLAY_NAMES` are replaced whole; others are split on `_` and each part tidied
+    by `part_fixer` (one of `name_maps`). Bar colours key off the stem, not this label (see
+    `src.visualise.suggest_palette`).
+    """
+    if aug_name in DISPLAY_NAMES:
+        return DISPLAY_NAMES[aug_name]
     return " ".join(part_fixer(p) for p in aug_name.split("_"))
 
 def get_y_max(subdf: pd.DataFrame,  loss_name: str, aug_types: list[str] | None = None) -> float:
