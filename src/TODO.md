@@ -19,6 +19,14 @@ Misc TODOs:
   0 after 43), but the sweep itself never searched with a training tail. Luke (2026-11-05): a
   limitation in the thesis for now, not queued; if there's GPU time after the thesis, rerun the
   sweep on the corrected `asl100` with a small positive `eta_min` and `hold_after_tmax`, as sweep 2.
+- Fairer architecture comparison (`configfiles/ArchComparison/`, started 2026-12-12), in reserve
+  in case a thesis reviewer questions the SATNAC 2025 one. When the timing probe (Que_v2 group
+  `archcmp-probe`, jobs 101-108) finishes: tabulate each model's seconds per epoch and peak memory
+  (wandb project base, or the job logs), then size one equal-budget sweep per architecture on
+  asl100 (about 8-10 trials each; Luke to confirm the budget and whether to drop Swin3D-S /
+  MViTv1-B). Give those sweeps a small positive `eta_min` with `hold_after_tmax` (the `cs9lwmiy`
+  recipe the CNN probes copy has `eta_min = 0`), and delete the probe runs'
+  `src/runs/asl100/<model>/<model>_s42` dirs afterwards.
 - Before e0c4521 (2026-10-18), a run that reached `max_epoch` between resume saves (every 5 epochs)
   kept a stale newest checkpoint, so `full_test` recorded `best_val_loss`/`best_val_acc` from up to
   4 epochs before the end (test/val accuracies are unaffected: they come from `best.pth`). Find
